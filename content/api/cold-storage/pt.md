@@ -2,7 +2,7 @@
 title: "Armazenamento frio"
 description: "Armazenamento no tier de arquivo, com a menor tarifa por GB e recuperação medida à parte."
 publishedAt: 2026-05-20
-updatedAt: 2026-05-20
+updatedAt: 2026-12-09
 kind: reference
 ---
 
@@ -20,7 +20,7 @@ Três componentes de custo, todos medidos separadamente:
 | **Recuperação**                 | \$0,02–\$0,05/GB        | Por solicitação de restauração, varia conforme a classe de recuperação |
 | **Taxa de exclusão antecipada** | por GB × dias restantes | Se você excluir antes de 90 dias                                     |
 
-Para comparação: a classe Standard do armazenamento de objetos custa \$0,013/GB·mês (3,25× a tarifa) — e ela não tem taxa de recuperação nem duração mínima de armazenamento. A troca é: pague menos para manter, mais para ler.
+Para comparação: a classe Standard do armazenamento de objetos custa \$0,0109/GB·mês (2,7× a tarifa) — e ela não tem taxa de recuperação nem duração mínima de armazenamento. A troca é: pague menos para manter, mais para ler.
 
 ## Duração mínima de armazenamento {#min-duration}
 

@@ -2,7 +2,7 @@
 title: "Cold Storage"
 description: "Speicher im Archiv-Tier mit dem günstigsten Preis pro GB und separat abgerechnetem Abruf."
 publishedAt: 2026-05-20
-updatedAt: 2026-05-20
+updatedAt: 2026-12-09
 kind: reference
 ---
 
@@ -20,7 +20,7 @@ Drei Kostenbestandteile, alle getrennt abgerechnet:
 | **Abruf** | \$0,02–\$0,05/GB | Pro Restore-Request, abhängig von der Retrieval-Klasse |
 | **Gebühr für vorzeitiges Löschen** | pro GB × verbleibende Tage | Wenn Sie vor Ablauf von 90 Tagen löschen |
 
-Zum Vergleich: Objektspeicher (Klasse Standard) kostet \$0,013/GB-Monat (3,25× so viel) — und hat weder eine Retrieval-Gebühr noch eine Mindestlaufzeit. Der Kompromiss: weniger für das Aufbewahren zahlen, mehr für das Lesen.
+Zum Vergleich: Objektspeicher (Klasse Standard) kostet \$0,0109/GB-Monat (2,7× so viel) — und hat weder eine Retrieval-Gebühr noch eine Mindestlaufzeit. Der Kompromiss: weniger für das Aufbewahren zahlen, mehr für das Lesen.
 
 ## Mindestlaufzeit {#min-duration}
 

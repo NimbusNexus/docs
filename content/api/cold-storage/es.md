@@ -2,7 +2,7 @@
 title: "Almacenamiento en frío"
 description: "Almacenamiento del tier de archivado, con la tarifa por GB más baja y la recuperación medida aparte."
 publishedAt: 2026-05-20
-updatedAt: 2026-05-20
+updatedAt: 2026-12-09
 kind: reference
 ---
 
@@ -20,7 +20,7 @@ Tres componentes de coste, cada uno medido por separado:
 | **Recuperación**                 | \$0.02–\$0.05/GB        | Por cada solicitud de restauración; varía según la clase de recuperación  |
 | **Cargo por borrado anticipado** | por GB × días restantes | Si borras antes de 90 días                                                |
 
-Para comparar: la clase Standard del almacenamiento de objetos cuesta \$0.013/GB·mes (3,25× la tarifa) — y esa clase Standard no tiene cargo por recuperación ni duración mínima de almacenamiento. El compromiso es: pagas menos por conservar y más por leer.
+Para comparar: la clase Standard del almacenamiento de objetos cuesta \$0.0109/GB·mes (2,7× la tarifa) — y esa clase Standard no tiene cargo por recuperación ni duración mínima de almacenamiento. El compromiso es: pagas menos por conservar y más por leer.
 
 ## Duración mínima de almacenamiento {#min-duration}
 

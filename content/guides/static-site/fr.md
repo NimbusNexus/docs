@@ -2,7 +2,7 @@
 title: "Déployer un site statique"
 description: "Le stockage objet comme hébergement — bucket, lecture publique, domaine personnalisé, ~5 minutes."
 publishedAt: 2026-05-20
-updatedAt: 2026-05-20
+updatedAt: 2026-12-09
 kind: guide
 ---
 
@@ -148,7 +148,7 @@ La plupart des systèmes de CI ont déjà des actions de déploiement compatible
 
 ## Coût {#cost}
 
-Stockage : $0.013/GB-mois en Standard. Un site de 50 MB coûte environ un centime par mois.
+Stockage : $0.0109/GB-mois en Standard. Un site de 50 MB coûte moins d’un dixième de centime par mois.
 
 Egress : gratuit pour les 100 premiers GB/mois, $0.01/GB au-delà. Un site qui sert 100k pages vues à 200 KB par page représente 20 GB — toujours dans la tranche gratuite.
 

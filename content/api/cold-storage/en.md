@@ -2,7 +2,7 @@
 title: Cold storage
 description: Archive-tier storage with the cheapest per-GB rate and separately-metered retrieval.
 publishedAt: 2026-05-20
-updatedAt: 2026-05-20
+updatedAt: 2026-12-09
 kind: reference
 ---
 
@@ -20,7 +20,7 @@ Three cost components, all metered separately:
 | **Retrieval**          | \$0.02–\$0.05/GB        | Per restore request, varies by retrieval class |
 | **Early-deletion fee** | per-GB × remaining days | If you delete before 90 days                   |
 
-For comparison: Object Storage Standard is \$0.013/GB-month (3.25× the rate) — and Object Standard has no retrieval fee or minimum-storage duration. The trade-off is: pay less to keep, more to read.
+For comparison: Object Storage Standard is \$0.0109/GB-month (2.7× the rate) — and Object Standard has no retrieval fee or minimum-storage duration. The trade-off is: pay less to keep, more to read.
 
 ## Minimum-storage duration {#min-duration}
 

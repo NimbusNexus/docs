@@ -2,7 +2,7 @@
 title: "Despliega un sitio estático"
 description: "El almacenamiento de objetos como destino de hosting — bucket, lectura pública, dominio propio, ~5 minutos."
 publishedAt: 2026-05-20
-updatedAt: 2026-05-20
+updatedAt: 2026-12-09
 kind: guide
 ---
 
@@ -148,7 +148,7 @@ La mayoría de los sistemas de CI ya tienen acciones de despliegue compatibles c
 
 ## Coste {#cost}
 
-Almacenamiento: $0.013/GB·mes en standard. Un sitio de 50 MB cuesta alrededor de un céntimo al mes.
+Almacenamiento: $0.0109/GB·mes en standard. Un sitio de 50 MB cuesta menos de una décima de céntimo al mes.
 
 Egress: gratis los primeros 100 GB/mes y $0.01/GB a partir de ahí. Un sitio que sirve 100k páginas vistas a 200 KB por página son 20 GB — todavía dentro del tier gratuito.
 
