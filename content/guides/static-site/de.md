@@ -2,7 +2,7 @@
 title: "Statische Site deployen"
 description: "Objektspeicher als Hosting-Ziel — Bucket, öffentlicher Lesezugriff, eigene Domain, ~5 Minuten."
 publishedAt: 2026-05-20
-updatedAt: 2026-05-20
+updatedAt: 2026-12-09
 kind: guide
 ---
 
@@ -148,7 +148,7 @@ Die meisten CI-Systeme haben bereits S3-kompatible Deploy-Actions; Sie richten s
 
 ## Kosten {#cost}
 
-Speicher: $0,013/GB-Monat in der Klasse Standard. Eine Site mit 50 MB kostet etwa einen Cent pro Monat.
+Speicher: $0,0109/GB-Monat in der Klasse Standard. Eine Site mit 50 MB kostet weniger als ein Zehntel Cent pro Monat.
 
 Egress: kostenlos für die ersten 100 GB/Monat, danach $0,01/GB. Eine Site mit 100.000 Seitenaufrufen bei 200 KB pro Seite kommt auf 20 GB — noch im kostenlosen Kontingent.
 

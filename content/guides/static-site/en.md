@@ -2,7 +2,7 @@
 title: Deploy a static site
 description: Object storage as a hosting target — bucket, public read, custom domain, ~5 minutes.
 publishedAt: 2026-05-20
-updatedAt: 2026-05-20
+updatedAt: 2026-12-09
 kind: guide
 ---
 
@@ -148,7 +148,7 @@ Most CI systems already have S3-compatible deploy actions; you point them at our
 
 ## Cost {#cost}
 
-Storage: $0.013/GB-month standard. A 50 MB site costs about a penny a month.
+Storage: $0.0109/GB-month standard. A 50 MB site costs less than a tenth of a cent a month.
 
 Egress: free for the first 100 GB/month, $0.01/GB after that. A site serving 100k page views at 200 KB per page is 20 GB — still free tier.
 

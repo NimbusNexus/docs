@@ -2,7 +2,7 @@
 title: "Implantar um site estático"
 description: "O armazenamento de objetos como destino de hospedagem — bucket, leitura pública, domínio próprio, ~5 minutos."
 publishedAt: 2026-05-20
-updatedAt: 2026-05-20
+updatedAt: 2026-12-09
 kind: guide
 ---
 
@@ -148,7 +148,7 @@ A maioria dos sistemas de CI já tem actions de deploy compatíveis com S3; bast
 
 ## Custo {#cost}
 
-Armazenamento: $0,013/GB·mês na classe Standard. Um site de 50 MB custa cerca de um centavo por mês.
+Armazenamento: $0,0109/GB·mês na classe Standard. Um site de 50 MB custa menos de um décimo de centavo por mês.
 
 Egress: gratuito nos primeiros 100 GB/mês, $0,01/GB depois disso. Um site que serve 100 mil visualizações de página a 200 KB por página gera 20 GB — ainda dentro da faixa gratuita.
 

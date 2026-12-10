@@ -2,7 +2,7 @@
 title: "Stockage à froid"
 description: "Le tier d’archivage : le tarif par GB le plus bas, et une récupération facturée séparément."
 publishedAt: 2026-05-20
-updatedAt: 2026-05-20
+updatedAt: 2026-12-09
 kind: reference
 ---
 
@@ -20,7 +20,7 @@ Trois composantes de coût, toutes mesurées séparément :
 | **Récupération** | \$0.02–\$0.05/GB | À chaque demande de restauration, selon la classe de récupération |
 | **Frais de suppression anticipée** | par GB × jours restants | Si vous supprimez avant 90 jours |
 
-Pour comparaison : le stockage objet Standard coûte \$0.013/GB-mois (3.25× le tarif) — et le stockage objet Standard n’a ni frais de récupération ni durée minimale de stockage. Le compromis : payer moins pour conserver, plus pour lire.
+Pour comparaison : le stockage objet Standard coûte \$0.0109/GB-mois (2.7× le tarif) — et le stockage objet Standard n’a ni frais de récupération ni durée minimale de stockage. Le compromis : payer moins pour conserver, plus pour lire.
 
 ## Durée minimale de stockage {#min-duration}
 
