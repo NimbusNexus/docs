@@ -2,7 +2,7 @@
 title: "Reenvío"
 description: "Un bin puede reenviar a tu propio servidor cada petición que registra y guardar lo que respondió tu servidor — qué se envía, una pipeline que añade la credencial de tu servidor o reestructura la petición, los reintentos, los límites y la dirección de la que vienen los reenvíos."
 publishedAt: 2026-10-26
-updatedAt: 2026-11-03
+updatedAt: 2026-12-25
 kind: concept
 ---
 
@@ -161,7 +161,7 @@ La respuesta es el bin. Lleva `forward_pipeline`, `forward_pipeline_version`, qu
 | --- | --- |
 | Se ejecuta | Enviado como siempre, con las cabeceras de la pipeline y después las nuestras. |
 | Omite la petición con un filtro | No reenviado, con el motivo `filtered`. No se vuelve a intentar y no cuenta para una [pausa](#paused). |
-| Falla, por ejemplo por un paso que lee el cuerpo cuando el cuerpo no es JSON, o por un secreto que ya no existe | Fallido al instante. `last_error` es `pipeline_failed: step <index>: <reason>: …`, con el paso contado desde 0, como en `steps`. Cuenta para una pausa, igual que un envío fallido. |
+| Falla, por ejemplo por un paso que lee el cuerpo cuando el cuerpo no es JSON, o por un secreto que ya no existe | Fallido al instante. `last_error` es `pipeline_failed: step <index>: <reason>: …`, con el paso contado desde 0, como en `steps`. No cuenta para una [pausa](#paused) y no reinicia los recuentos: no se envió nada, así que no dice nada de tu servidor. |
 
 Cada intento ejecuta la pipeline tal como la tiene el bin en ese momento y vuelve a leer sus secretos, así que, si sustituyes un secreto, el valor nuevo se envía a partir del siguiente intento. Los reenvíos de una petición muestran la versión que se ejecutó, el paso que omitió o hizo fallar el reenvío, si se reescribió el cuerpo y las cabeceras enviadas, con la credencial enmascarada.
 
@@ -180,7 +180,7 @@ Un intento termina por timeout cuando tu servidor tarda más de 10 segundos en a
 
 Un intento fallido se reintenta 30 segundos después, y luego 2 minutos, 10 minutos y 30 minutos después de cada uno de los intentos que siguen, hasta agotar los intentos del plan: 3 en Starter, así que el último llega unos dos minutos y medio después del primero, y 5 en Pro y Custom, unos 43 minutos después. Cuando una respuesta `408`, `429` o `5xx` lleva `Retry-After` pidiendo una espera más larga, el bin espera ese tiempo en su lugar, hasta una hora.
 
-Antes de cada intento, el bin vuelve a comprobar que puede enviar. Un reenvío se descarta, como no reenviado, en cuanto el bin se ha borrado o suspendido, el reenvío se ha detenido o [pausado](#paused), el workspace se ha suspendido o el plan ya no incluye el reenvío. Un reenvío va a la URL que estaba fijada cuando llegó su petición, así que cambiar la URL no mueve los reenvíos que ya están esperando.
+Antes de cada intento, el bin vuelve a comprobar que puede enviar. Un reenvío se descarta, como no reenviado, en cuanto el bin se ha borrado o suspendido, el reenvío se ha detenido o [pausado](#paused), el workspace se ha suspendido o el plan ya no incluye el reenvío. Cada intento va a la URL que el bin tiene en ese momento, así que, si cambias la URL, un reenvío que está esperando va a la nueva a partir de su siguiente intento.
 
 Solo se envían las peticiones que llegan mientras un bin reenvía: activar el reenvío no envía nada de lo que el bin registró antes. Cada petición se reenvía por separado, así que una petición enviada dos veces se registra dos veces y se reenvía dos veces. Las peticiones no mantienen su orden: una que se reintenta puede llegar a tu servidor después de otra que llegó más tarde.
 

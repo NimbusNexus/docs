@@ -2,7 +2,7 @@
 title: "Encaminhamento"
 description: "Um bin pode repassar cada requisição que registra para o seu próprio servidor e guardar o que o seu servidor respondeu — o que é enviado, um pipeline que acrescenta a credencial do seu servidor ou remodela a requisição, as retentativas, os limites e o endereço de onde vêm os encaminhamentos."
 publishedAt: 2026-10-26
-updatedAt: 2026-11-03
+updatedAt: 2026-12-25
 kind: concept
 ---
 
@@ -161,7 +161,7 @@ A resposta é o bin. Ele traz `forward_pipeline`, `forward_pipeline_version`, qu
 | --- | --- |
 | Roda | Enviado normalmente, com os headers do pipeline e depois os nossos. |
 | Pula a requisição com um filtro | Não encaminhado, com o motivo `filtered`. Não é tentado de novo e não conta para uma [pausa](#paused). |
-| Falha, como quando uma etapa que lê o corpo recebe um corpo que não é JSON, ou quando um segredo não existe mais | Falha na hora. `last_error` é `pipeline_failed: step <index>: <reason>: …`, com a etapa contada a partir de 0, como em `steps`. Conta para uma pausa, como um envio que falhou. |
+| Falha, como quando uma etapa que lê o corpo recebe um corpo que não é JSON, ou quando um segredo não existe mais | Falha na hora. `last_error` é `pipeline_failed: step <index>: <reason>: …`, com a etapa contada a partir de 0, como em `steps`. Não conta para uma [pausa](#paused) e não reinicia as contagens: nada foi enviado, então isso não diz nada sobre o seu servidor. |
 
 Cada tentativa executa o pipeline tal como ele está no bin naquele momento e lê de novo os segredos dele, então um segredo substituído passa a ser enviado a partir da próxima tentativa. Os encaminhamentos de uma requisição mostram a versão que rodou, a etapa que pulou o encaminhamento ou o fez falhar, se o corpo foi reescrito e os headers enviados, com a credencial mascarada.
 
@@ -180,7 +180,7 @@ Uma tentativa termina em timeout quando o seu servidor leva mais de 10 segundos 
 
 Uma tentativa que falhou é repetida 30 segundos depois e, em seguida, 2 minutos, 10 minutos e 30 minutos depois de cada tentativa seguinte, até que as tentativas do plano se esgotem: 3 no Starter, então a última vem cerca de dois minutos e meio depois da primeira, e 5 no Pro e no Custom, cerca de 43 minutos depois. Quando uma resposta `408`, `429` ou `5xx` traz `Retry-After` pedindo uma espera maior, o bin espera esse tempo em vez disso, até uma hora.
 
-Antes de cada tentativa, o bin verifica de novo se pode enviar. Um encaminhamento é descartado, como não encaminhado, se o bin tiver sido excluído ou suspenso, o encaminhamento tiver sido interrompido ou [pausado](#paused), o workspace tiver sido suspenso ou o plano não incluir mais o encaminhamento. Um encaminhamento vai para a URL que estava definida quando a requisição dele chegou, então mudar a URL não desvia os encaminhamentos que já estão esperando.
+Antes de cada tentativa, o bin verifica de novo se pode enviar. Um encaminhamento é descartado, como não encaminhado, se o bin tiver sido excluído ou suspenso, o encaminhamento tiver sido interrompido ou [pausado](#paused), o workspace tiver sido suspenso ou o plano não incluir mais o encaminhamento. Cada tentativa vai para a URL que o bin tem naquele momento, então, se você mudar a URL, um encaminhamento que está esperando vai para a nova a partir da próxima tentativa.
 
 Só são enviadas as requisições que chegam enquanto um bin encaminha: ativar o encaminhamento não envia nada do que o bin registrou antes. Cada requisição é encaminhada separadamente, então uma requisição enviada duas vezes é registrada duas vezes e encaminhada duas vezes. A ordem das requisições não é mantida: uma requisição cujo envio é repetido pode chegar ao seu servidor depois de outra que chegou mais tarde.
 

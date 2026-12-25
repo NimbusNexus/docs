@@ -2,7 +2,7 @@
 title: "Weiterleitung"
 description: "Ein Bin kann jeden Request, den er aufzeichnet, an Ihren eigenen Server weiterleiten und behalten, was Ihr Server geantwortet hat — was gesendet wird, eine Pipeline, die das Credential Ihres Servers hinzufügt oder den Request umformt, die Retries, die Limits und die Adresse, von der Weiterleitungen kommen."
 publishedAt: 2026-10-26
-updatedAt: 2026-11-03
+updatedAt: 2026-12-25
 kind: concept
 ---
 
@@ -161,7 +161,7 @@ Die Antwort ist der Bin. Er enthält `forward_pipeline`, `forward_pipeline_versi
 | --- | --- |
 | Läuft durch | Gesendet wie gewohnt, mit den Headern der Pipeline, danach unseren. |
 | Überspringt den Request mit einem Filter | Nicht weitergeleitet, mit dem Grund `filtered`. Sie wird nicht wiederholt und nicht auf eine [Pause](#paused) angerechnet. |
-| Schlägt fehl, etwa wenn ein Schritt für den Body auf einen Body trifft, der kein JSON ist, oder ein Secret nicht mehr existiert | Sofort fehlgeschlagen. `last_error` ist `pipeline_failed: step <index>: <reason>: …`, wobei der Schritt wie in `steps` ab 0 gezählt wird. Sie wird auf eine Pause angerechnet, wie ein fehlgeschlagener Sendeversuch. |
+| Schlägt fehl, etwa wenn ein Schritt für den Body auf einen Body trifft, der kein JSON ist, oder ein Secret nicht mehr existiert | Sofort fehlgeschlagen. `last_error` ist `pipeline_failed: step <index>: <reason>: …`, wobei der Schritt wie in `steps` ab 0 gezählt wird. Sie wird nicht auf eine [Pause](#paused) angerechnet und setzt die Zählungen nicht zurück: Es wurde nichts gesendet, also sagt sie nichts über Ihren Server aus. |
 
 Jeder Versuch führt die Pipeline so aus, wie der Bin sie zu diesem Zeitpunkt hat, und entschlüsselt ihre Secrets erneut, sodass ein ersetztes Secret ab dem nächsten Versuch mit seinem neuen Wert gesendet wird. Bei den Weiterleitungen eines Requests sehen Sie die Version, die gelaufen ist, den Schritt, an dem eine Weiterleitung übersprungen wurde oder fehlschlug, ob der Body umgeschrieben wurde, und die gesendeten Header, mit maskiertem Credential.
 
@@ -180,7 +180,7 @@ Bei einem Versuch tritt ein Timeout ein, wenn Ihr Server mehr als 10 Sekunden br
 
 Ein fehlgeschlagener Versuch wird 30 Sekunden später wiederholt, danach 2 Minuten, 10 Minuten und 30 Minuten nach dem jeweils folgenden Versuch, bis die Versuche des Tarifs aufgebraucht sind: 3 in Starter, sodass der letzte etwa zweieinhalb Minuten nach dem ersten kommt, und 5 in Pro und Custom, etwa 43 Minuten danach. Wenn eine Antwort `408`, `429` oder `5xx` einen Header `Retry-After` enthält, der eine längere Wartezeit verlangt, wartet der Bin stattdessen so lange, bis zu einer Stunde.
 
-Vor jedem Versuch prüft der Bin erneut, ob er senden darf. Eine Weiterleitung wird als nicht weitergeleitet verworfen, sobald der Bin gelöscht oder gesperrt wurde, die Weiterleitung beendet wurde oder [pausiert](#paused) ist, der Workspace gesperrt wurde oder der Tarif keine Weiterleitung mehr enthält. Eine Weiterleitung geht an die URL, die beim Eintreffen ihres Requests festgelegt war, daher verschiebt eine Änderung der URL keine Weiterleitungen, die bereits warten.
+Vor jedem Versuch prüft der Bin erneut, ob er senden darf. Eine Weiterleitung wird als nicht weitergeleitet verworfen, sobald der Bin gelöscht oder gesperrt wurde, die Weiterleitung beendet wurde oder [pausiert](#paused) ist, der Workspace gesperrt wurde oder der Tarif keine Weiterleitung mehr enthält. Jeder Versuch geht an die URL, die der Bin zu diesem Zeitpunkt hat, daher geht eine wartende Weiterleitung nach einer Änderung der URL ab ihrem nächsten Versuch an die neue.
 
 Gesendet werden nur Requests, die ankommen, während ein Bin weiterleitet: Wenn Sie die Weiterleitung einschalten, wird nichts gesendet, was der Bin vorher aufgezeichnet hat. Jeder Request wird einzeln weitergeleitet, daher wird ein zweimal gesendeter Request zweimal aufgezeichnet und zweimal weitergeleitet. Die Reihenfolge der Requests bleibt nicht erhalten: Ein Request, der wiederholt wird, kann Ihren Server nach einem erreichen, der später ankam.
 

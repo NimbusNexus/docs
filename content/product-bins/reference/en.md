@@ -2,7 +2,7 @@
 title: Request Bins reference
 description: Every route of the Request Bins API, what a bin URL answers and records, who may do what, and each plan's limits.
 publishedAt: 2026-10-22
-updatedAt: 2026-11-03
+updatedAt: 2026-12-25
 kind: reference
 ---
 
@@ -308,7 +308,7 @@ The bin's pipeline runs on the test event first, as on every forward, so a test 
 | `id` | `fwd_` and 24 hex characters. |
 | `state` | Where it stands, from the table below. |
 | `reason` | Why it wasn't forwarded, when `state` is `not_forwarded`; empty otherwise. |
-| `url` | Where it goes: the forward URL as it was when the request arrived, with the request's path and query added. |
+| `url` | Where it goes: the forward URL the bin holds, with the request's path and query added. The `url` is set when the request arrives and again at every attempt, so it shows where the last attempt went. |
 | `attempts`, `max_attempts` | The attempts made so far, and the most the plan allowed when it was queued. |
 | `next_attempt_at` | When the next attempt is due, while `state` is `retrying`; otherwise `null`. |
 | `last_error` | What went wrong on the last attempt, such as `HTTP 503`, a timeout or `pipeline_failed: …`, or why it is waiting, or which step skipped it; empty once it is sent. |

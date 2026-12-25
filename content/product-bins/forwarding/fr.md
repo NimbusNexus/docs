@@ -2,7 +2,7 @@
 title: "Transfert"
 description: "Un bin peut transférer chaque requête qu’il enregistre vers votre propre serveur et conserver ce que votre serveur a répondu — ce qui est envoyé, un pipeline qui ajoute le justificatif qu’attend votre serveur ou remodèle la requête, les réessais, les limites et l’adresse d’où viennent les transferts."
 publishedAt: 2026-10-26
-updatedAt: 2026-11-03
+updatedAt: 2026-12-25
 kind: concept
 ---
 
@@ -161,7 +161,7 @@ La réponse est le bin. Il porte `forward_pipeline`, `forward_pipeline_version`,
 | --- | --- |
 | S’exécute | Envoyé normalement, avec les headers du pipeline, puis les nôtres. |
 | Écarte la requête avec un filtre | Non transféré, avec la raison `filtered`. Il n’est pas réessayé et ne compte pas pour la [mise en pause](#paused). |
-| Échoue, par exemple quand une étape porte sur un corps qui n’est pas du JSON, ou qu’un secret n’existe plus | Échec immédiat. `last_error` vaut `pipeline_failed: step <index>: <reason>: …`, l’étape étant numérotée à partir de 0, comme dans `steps`. Il compte pour la mise en pause, comme un envoi en échec. |
+| Échoue, par exemple quand une étape porte sur un corps qui n’est pas du JSON, ou qu’un secret n’existe plus | Échec immédiat. `last_error` vaut `pipeline_failed: step <index>: <reason>: …`, l’étape étant numérotée à partir de 0, comme dans `steps`. Il ne compte pas pour la [mise en pause](#paused) et ne fait pas repartir les décomptes de zéro : rien n’a été envoyé, donc il ne dit rien de votre serveur. |
 
 Chaque tentative exécute le pipeline tel que le bin le détient à ce moment-là, et relit ses secrets : la nouvelle valeur d’un secret remplacé part donc dès la tentative suivante. Les transferts d’une requête montrent la version qui s’est exécutée, l’étape qui a écarté le transfert ou l’a fait échouer, si le corps a été réécrit, et les headers envoyés, justificatif masqué.
 
@@ -180,7 +180,7 @@ Une tentative expire quand votre serveur met plus de 10 secondes à accepter la 
 
 Une tentative échouée est réessayée 30 secondes plus tard, puis 2 minutes, 10 minutes et 30 minutes après chacune des tentatives suivantes, jusqu’à épuisement des tentatives du plan : 3 sur Starter, si bien que la dernière arrive environ deux minutes et demie après la première, et 5 sur Pro et Custom, environ 43 minutes après. Quand une réponse `408`, `429` ou `5xx` porte un `Retry-After` qui demande une attente plus longue, le bin attend plutôt ce délai, jusqu’à une heure.
 
-Avant chaque tentative, le bin vérifie de nouveau qu’il peut envoyer. Un transfert est abandonné, et marqué comme non transféré, dès que le bin a été supprimé ou suspendu, que le transfert a été arrêté ou [mis en pause](#paused), que l’espace de travail a été suspendu, ou que le plan n’inclut plus le transfert. Un transfert part vers l’URL définie à l’arrivée de sa requête : changer l’URL ne déplace donc pas les transferts déjà en attente.
+Avant chaque tentative, le bin vérifie de nouveau qu’il peut envoyer. Un transfert est abandonné, et marqué comme non transféré, dès que le bin a été supprimé ou suspendu, que le transfert a été arrêté ou [mis en pause](#paused), que l’espace de travail a été suspendu, ou que le plan n’inclut plus le transfert. Chaque tentative part vers l’URL que le bin détient à ce moment-là : si vous changez l’URL, un transfert qui attend part donc vers la nouvelle dès sa tentative suivante.
 
 Seules les requêtes qui arrivent pendant qu’un bin transfère sont envoyées : activer le transfert n’envoie rien de ce que le bin a enregistré avant. Chaque requête est transférée séparément : une requête envoyée deux fois est donc enregistrée deux fois et transférée deux fois. L’ordre des requêtes n’est pas conservé : une requête réessayée peut atteindre votre serveur après une requête arrivée plus tard.
 

@@ -2,7 +2,7 @@
 title: "Referenz für Request Bins"
 description: "Jede Route der Request-Bins-API, was eine Bin-URL antwortet und aufzeichnet, wer was darf und die Limits jedes Tarifs."
 publishedAt: 2026-10-22
-updatedAt: 2026-11-03
+updatedAt: 2026-12-25
 kind: reference
 ---
 
@@ -308,7 +308,7 @@ Die Pipeline des Bins wird zuerst auf das Test-Event angewendet, wie bei jeder W
 | `id` | `fwd_` und 24 Hexadezimalzeichen. |
 | `state` | Der Stand der Weiterleitung, aus der Tabelle unten. |
 | `reason` | Warum der Request nicht weitergeleitet wurde, wenn `state` `not_forwarded` ist; sonst leer. |
-| `url` | Wohin sie geht: die Weiterleitungs-URL, wie sie beim Eintreffen des Requests lautete, ergänzt um Pfad und Query des Requests. |
+| `url` | Wohin sie geht: die Weiterleitungs-URL, die der Bin hat, ergänzt um Pfad und Query des Requests. Die `url` wird beim Eintreffen des Requests und bei jedem Versuch neu gesetzt und zeigt daher, wohin der letzte Versuch ging. |
 | `attempts`, `max_attempts` | Die bisherigen Versuche und die Höchstzahl, die der Tarif erlaubte, als sie eingereiht wurde. |
 | `next_attempt_at` | Wann der nächste Versuch fällig ist, solange `state` `retrying` ist; sonst `null`. |
 | `last_error` | Was beim letzten Versuch schiefging, etwa `HTTP 503`, ein Timeout oder `pipeline_failed: …`, oder warum sie wartet oder welcher Schritt sie übersprungen hat; leer, sobald sie gesendet ist. |

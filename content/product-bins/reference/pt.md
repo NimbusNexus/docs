@@ -2,7 +2,7 @@
 title: "Referência de Request Bins"
 description: "Todas as rotas da API de Request Bins, o que a URL de um bin responde e registra, quem pode fazer o quê e os limites de cada plano."
 publishedAt: 2026-10-22
-updatedAt: 2026-11-03
+updatedAt: 2026-12-25
 kind: reference
 ---
 
@@ -308,7 +308,7 @@ O pipeline do bin roda primeiro sobre o evento de teste, como em todo encaminham
 | `id` | `fwd_` e 24 caracteres hexadecimais. |
 | `state` | A situação dele, conforme a tabela abaixo. |
 | `reason` | Por que a requisição não foi encaminhada, quando `state` é `not_forwarded`; vazio nos outros casos. |
-| `url` | Para onde ele vai: a URL de encaminhamento como era quando a requisição chegou, com o caminho e a query da requisição acrescentados. |
+| `url` | Para onde ele vai: a URL de encaminhamento que o bin tem, com o caminho e a query da requisição acrescentados. A `url` é definida quando a requisição chega e de novo a cada tentativa, então mostra para onde foi a última tentativa. |
 | `attempts`, `max_attempts` | As tentativas feitas até agora, e o máximo que o plano permitia quando ele entrou na fila. |
 | `next_attempt_at` | Quando a próxima tentativa está prevista, enquanto `state` é `retrying`; nos outros casos, `null`. |
 | `last_error` | O que deu errado na última tentativa, como `HTTP 503`, um timeout ou `pipeline_failed: …`, ou então por que ele está esperando ou qual etapa o pulou; vazio depois que ele é enviado. |

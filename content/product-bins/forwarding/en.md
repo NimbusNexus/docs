@@ -2,7 +2,7 @@
 title: Forwarding
 description: A bin can send each request it records on to your own server and keep what your server answered — what is sent, a pipeline that adds your server's credential or reshapes the request, the retries, the limits, and the address forwards come from.
 publishedAt: 2026-10-26
-updatedAt: 2026-11-03
+updatedAt: 2026-12-25
 kind: concept
 ---
 
@@ -161,7 +161,7 @@ The answer is the bin. It carries `forward_pipeline`, `forward_pipeline_version`
 | --- | --- |
 | Runs | Sent as usual, with the pipeline's headers, then ours. |
 | Skips the request with a filter | Not forwarded, with the reason `filtered`. It isn't tried again and doesn't count toward a [pause](#paused). |
-| Fails, such as a body step on a body that isn't JSON, or a secret that is gone | Failed at once. `last_error` is `pipeline_failed: step <index>: <reason>: …`, the step counted from 0 as in `steps`. It counts toward a pause, as a failed send does. |
+| Fails, such as a body step on a body that isn't JSON, or a secret that is gone | Failed at once. `last_error` is `pipeline_failed: step <index>: <reason>: …`, the step counted from 0 as in `steps`. It doesn't count toward a [pause](#paused) and doesn't start the counts again: nothing was sent, so it says nothing about your server. |
 
 Every attempt runs the pipeline as the bin holds it then, and opens its secrets again, so a replaced secret goes out from the next attempt on. A request's forwards show the version that ran, the step that skipped or failed it, whether the body was rewritten, and the headers sent, the credential masked.
 
@@ -180,7 +180,7 @@ An attempt times out when your server takes more than 10 seconds to accept the c
 
 A failed attempt is tried again 30 seconds later, then 2 minutes, 10 minutes and 30 minutes after each attempt that follows, until the plan's attempts are used up: 3 on Starter, so the last comes about two and a half minutes after the first, and 5 on Pro and Custom, about 43 minutes after. When a `408`, `429` or `5xx` answer carries `Retry-After` asking for a longer wait, the bin waits that long instead, up to an hour.
 
-Before every attempt, the bin checks again that it may send. A forward is dropped, as not forwarded, once the bin has been deleted or suspended, forwarding has been stopped or [paused](#paused), the workspace has been suspended, or the plan no longer includes forwarding. A forward goes to the URL that was set when its request arrived, so changing the URL doesn't move forwards that are already waiting.
+Before every attempt, the bin checks again that it may send. A forward is dropped, as not forwarded, once the bin has been deleted or suspended, forwarding has been stopped or [paused](#paused), the workspace has been suspended, or the plan no longer includes forwarding. Each attempt goes to the URL the bin holds then, so a forward that is waiting when you change the URL goes to the new one from its next attempt.
 
 Only requests that arrive while a bin forwards are sent: turning forwarding on sends nothing the bin recorded before. Every request is forwarded on its own, so a request sent twice is recorded twice and forwarded twice. Requests aren't kept in order: one that is retried can reach your server after one that arrived later.
 

@@ -2,7 +2,7 @@
 title: "Référence Request Bins"
 description: "Chaque route de l’API Request Bins, ce qu’une URL de bin répond et enregistre, qui peut faire quoi et les limites de chaque plan."
 publishedAt: 2026-10-22
-updatedAt: 2026-11-03
+updatedAt: 2026-12-25
 kind: reference
 ---
 
@@ -308,7 +308,7 @@ Le pipeline du bin s’exécute d’abord sur l’événement de test, comme sur
 | `id` | `fwd_` suivi de 24 caractères hexadécimaux. |
 | `state` | Où il en est, selon le tableau ci-dessous. |
 | `reason` | Pourquoi la requête n’a pas été transférée, quand `state` vaut `not_forwarded` ; vide sinon. |
-| `url` | Sa destination : l’URL de transfert telle qu’elle était à l’arrivée de la requête, à laquelle s’ajoutent le chemin et la query string de la requête. |
+| `url` | Sa destination : l’URL de transfert que le bin détient, à laquelle s’ajoutent le chemin et la query string de la requête. L’URL est fixée à l’arrivée de la requête, puis de nouveau à chaque tentative : elle indique donc où est allée la dernière tentative. |
 | `attempts`, `max_attempts` | Les tentatives faites jusqu’ici, et le maximum que le plan autorisait quand il a été mis en file d’attente. |
 | `next_attempt_at` | Le moment prévu pour la prochaine tentative, tant que `state` vaut `retrying` ; `null` sinon. |
 | `last_error` | Ce qui s’est mal passé lors de la dernière tentative, comme `HTTP 503`, un timeout ou `pipeline_failed: …`, ou pourquoi il attend, ou quelle étape l’a écarté ; vide une fois qu’il est envoyé. |
