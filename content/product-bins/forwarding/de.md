@@ -161,7 +161,7 @@ Die Antwort ist der Bin. Er enthält `forward_pipeline`, `forward_pipeline_versi
 | --- | --- |
 | Läuft durch | Gesendet wie gewohnt, mit den Headern der Pipeline, danach unseren. |
 | Überspringt den Request mit einem Filter | Nicht weitergeleitet, mit dem Grund `filtered`. Sie wird nicht wiederholt und nicht auf eine [Pause](#paused) angerechnet. |
-| Schlägt fehl, etwa wenn ein Schritt für den Body auf einen Body trifft, der kein JSON ist, oder ein Secret nicht mehr existiert | Sofort fehlgeschlagen. `last_error` ist `pipeline_failed: step <index>: <reason>: …`, wobei der Schritt wie in `steps` ab 0 gezählt wird. Sie wird nicht auf eine [Pause](#paused) angerechnet und setzt die Zählungen nicht zurück: Es wurde nichts gesendet, also sagt sie nichts über Ihren Server aus. |
+| Schlägt fehl, etwa wenn ein Schritt für den Body auf einen Body trifft, der kein JSON ist, oder ein Secret nicht mehr existiert | Sofort fehlgeschlagen. `last_error` ist `pipeline_failed: step <index>: <reason>: …`, wobei der Schritt wie in `steps` ab 0 gezählt wird. Sie wird nicht auf eine [Pause](#paused) angerechnet und setzt die Zählungen nicht zurück: Es wurde nichts gesendet, also sagt sie nichts über Ihren Server aus. Sie zählt dennoch als Versuch, bei dem [nichts durchkam](#failing). |
 
 Jeder Versuch führt die Pipeline so aus, wie der Bin sie zu diesem Zeitpunkt hat, und entschlüsselt ihre Secrets erneut, sodass ein ersetztes Secret ab dem nächsten Versuch mit seinem neuen Wert gesendet wird. Bei den Weiterleitungen eines Requests sehen Sie die Version, die gelaufen ist, den Schritt, an dem eine Weiterleitung übersprungen wurde oder fehlschlug, ob der Body umgeschrieben wurde, und die gesendeten Header, mit maskiertem Credential.
 
@@ -174,13 +174,13 @@ Bei einem Versuch tritt ein Timeout ein, wenn Ihr Server mehr als 10 Sekunden br
 | Der Versuch endete mit | Was geschieht |
 | --- | --- |
 | Einer Antwort `2xx` oder `3xx` | Gesendet. Der Bin folgt keinem Redirect. |
-| Einem Verbindungsfehler, einem Timeout, `408`, `429` oder einem `5xx` | Wird wiederholt, bis die Versuche des Tarifs aufgebraucht sind. |
-| Jedem anderen `4xx` | Sofort fehlgeschlagen: Denselben Request erneut zu senden, ändert nichts an einem `400` oder einem `404`. |
+| Einem Verbindungsfehler, einem Timeout, `408`, `429` oder einem `5xx` | Wird wiederholt, bis die Versuche des Tarifs aufgebraucht sind. Ein `408` oder `429` wird nicht auf eine [Pause](#paused) angerechnet. |
+| Jedem anderen `4xx` | Sofort fehlgeschlagen: Denselben Request erneut zu senden, ändert nichts an einem `400` oder einem `404`. Das wird nicht auf eine [Pause](#paused) angerechnet. |
 | Einer Weiterleitungs-URL, die [die Prüfungen](#target) nicht mehr besteht | Sofort fehlgeschlagen. |
 
 Ein fehlgeschlagener Versuch wird 30 Sekunden später wiederholt, danach 2 Minuten, 10 Minuten und 30 Minuten nach dem jeweils folgenden Versuch, bis die Versuche des Tarifs aufgebraucht sind: 3 in Starter, sodass der letzte etwa zweieinhalb Minuten nach dem ersten kommt, und 5 in Pro und Custom, etwa 43 Minuten danach. Wenn eine Antwort `408`, `429` oder `5xx` einen Header `Retry-After` enthält, der eine längere Wartezeit verlangt, wartet der Bin stattdessen so lange, bis zu einer Stunde.
 
-Vor jedem Versuch prüft der Bin erneut, ob er senden darf. Eine Weiterleitung wird als nicht weitergeleitet verworfen, sobald der Bin gelöscht oder gesperrt wurde, die Weiterleitung beendet wurde oder [pausiert](#paused) ist, der Workspace gesperrt wurde oder der Tarif keine Weiterleitung mehr enthält. Jeder Versuch geht an die URL, die der Bin zu diesem Zeitpunkt hat, daher geht eine wartende Weiterleitung nach einer Änderung der URL ab ihrem nächsten Versuch an die neue.
+Vor jedem Versuch prüft der Bin erneut, ob er senden darf. Eine Weiterleitung wird als nicht weitergeleitet verworfen, sobald der Bin gelöscht oder gesperrt wurde, die Weiterleitung beendet wurde oder [pausiert](#paused) ist, der Workspace gesperrt wurde oder der Tarif keine Weiterleitung mehr enthält. Jeder Versuch geht an die URL, die der Bin zu diesem Zeitpunkt hat, daher geht eine wartende Weiterleitung nach einer Änderung der URL ab ihrem nächsten Versuch an die neue. Wächst die URL durch das Credential, das die Pipeline in den Query-String setzt, über 8.192 Zeichen hinaus, schlägt die Weiterleitung sofort fehl und wird nicht wiederholt, und ihr `last_error` beginnt mit `unsendable:`. Um das zu vermeiden, legen Sie den API-Key in einen Header, nicht in den Query-String.
 
 Gesendet werden nur Requests, die ankommen, während ein Bin weiterleitet: Wenn Sie die Weiterleitung einschalten, wird nichts gesendet, was der Bin vorher aufgezeichnet hat. Jeder Request wird einzeln weitergeleitet, daher wird ein zweimal gesendeter Request zweimal aufgezeichnet und zweimal weitergeleitet. Die Reihenfolge der Requests bleibt nicht erhalten: Ein Request, der wiederholt wird, kann Ihren Server nach einem erreichen, der später ankam.
 
@@ -232,13 +232,19 @@ Jedes Feld, jeden Status und jeden Grund finden Sie in der [Referenz](/docs/prod
 
 ## Wenn die Weiterleitung pausiert {#paused}
 
-Wenn Ihr Server wiederholt fehlschlägt, hört der Bin auf, an ihn zu senden: Die Weiterleitung pausiert nach 20 fehlgeschlagenen Versuchen in Folge oder nach einer Stunde, in der jeder Versuch fehlgeschlagen ist. Ein einziger erfolgreicher Versuch setzt beide Zählungen zurück.
+Wenn Ihr Server wiederholt fehlschlägt, hört der Bin auf, an ihn zu senden: Nach 20 fehlgeschlagenen Versuchen in Folge oder nach einer Stunde, in der jeder Versuch fehlgeschlagen ist, fragt er Ihren Server selbst, und die Weiterleitung pausiert nur, wenn auch das fehlschlägt. Ein einziger erfolgreicher Versuch setzt beide Zählungen zurück.
 
-Solange die Weiterleitung pausiert ist, zeichnet der Bin weiter auf, sendet aber nichts: Jeder Request, der ankommt, und jede Weiterleitung, die gewartet hat, wird als nicht weitergeleitet markiert, mit dem Grund `paused`, und nichts davon wird später gesendet. Der Bin zeigt, wann und warum seine Weiterleitung pausiert hat: **Paused** auf seiner Karte Forwarding und `forward_paused_at` und `forward_paused_reason` (`failed_in_a_row` oder `failing_for_an_hour`) in der API.
+**Was zählt.** Ein fehlgeschlagener Versuch ist eine Antwort `5xx`, ein Timeout, eine Verbindung, die fehlschlägt, oder eine Weiterleitungs-URL, die [die Prüfungen](#target) nicht mehr besteht, auch ein Host, der sich nicht auflöst. **Was nicht zählt:** jede Antwort `4xx`, auch `408` und `429`, da Ihr Server geantwortet und abgelehnt hat, was er erhielt; eine fehlgeschlagene Pipeline und ein Request, den der Bin nicht so weitersenden konnte, wie er war, da nichts gesendet wurde; und ein Versuch, der fehlschlägt, weil die eigene Namensauflösung des Bins ausgefallen ist. Nichts davon erhöht die Zählungen, und nichts davon setzt sie zurück.
+
+**Bevor er pausiert, fragt der Bin Ihren Server.** Er sendet bis zu zwei Requests, die kein Absender geschrieben hat, nacheinander und hört bei dem ersten auf, den Ihr Server mit etwas unter `500` beantwortet: ein einfaches `GET` an die Weiterleitungs-URL, so wie Sie sie gesetzt haben, ohne Pfad oder Query eines Requests, ohne Body und ohne Credential; und, wenn das fehlschlägt, das [Test-Event](#test) durch die Pipeline des Bins, so wie **Send a test** es sendet. Eine Antwort unter `500`, auch ein `404` oder `405`, bedeutet, dass Ihr Server läuft: Der Bin pausiert nicht, und beide Zählungen werden zurückgesetzt. Er pausiert nur, wenn beide fehlschlagen. Verwirft die Pipeline das Event oder schlägt sie dabei fehl, wird kein Event gesendet, und das `GET` entscheidet allein. Was Ihr Server auf diese beiden antwortet, speichert der Bin nicht. Ein Server, der das `GET` beantwortet, wird also nicht pausiert, auch wenn er jede Weiterleitung fehlschlagen lässt: Stattdessen [benachrichtigt der Bin Sie](#failing).
+
+**Beide Requests können in den Logs Ihres Servers erscheinen**, obwohl niemand **Send a test** gewählt hat. Sie tragen die Header des Tests, `User-Agent: NimbusNexus-Request-Bins (forward test)` und `X-Request-Bins-Request: test`, sodass Sie sie von einer Weiterleitung unterscheiden können. Ein Server, der auf ein `GET` hin etwas auslöst, wie manche Deploy-Hooks, löst es auch bei diesem aus.
+
+Solange die Weiterleitung pausiert ist, zeichnet der Bin weiter auf, sendet aber nichts: Jeder Request, der ankommt, und jede Weiterleitung, die wartet, wenn ihr nächster Versuch fällig wird, wird als nicht weitergeleitet markiert, mit dem Grund `paused`, und nichts davon wird später gesendet. Eine Weiterleitung, die beim Fortsetzen noch wartet, wird bei ihrem nächsten Versuch gesendet. Der Bin zeigt, wann und warum seine Weiterleitung pausiert hat: **Paused** auf seiner Karte Forwarding und `forward_paused_at` und `forward_paused_reason` (`failed_in_a_row` oder `failing_for_an_hour`) in der API.
 
 **Der Workspace wird benachrichtigt**, einmal pro Pause, so wie er über die Requests seines Monats benachrichtigt wird: per E-Mail, die an den Owner des Workspaces geht, sofern Sie keine andere Adresse wählen, und über einen Webhook, falls Sie einen einrichten. Beides finden Sie unter **Notifications** in Ihrer Kontokonsole. Beim Fortsetzen wird nichts gesendet.
 
-Die E-Mail „Request Bins: forwarding was paused on one of your bins“ nennt den Bin mit seiner Bezeichnung und seiner URL sowie den Host, an den er weitergeleitet hat, nie den Pfad oder die Query. Sie nennt den Grund, aus dem die Weiterleitung pausiert hat, mit dem letzten Fehler und sagt, dass Requests weiterhin aufgezeichnet, aber keine weitergeleitet werden, sodass die in der Zwischenzeit aufgezeichneten auch später nicht weitergeleitet werden. Am Ende steht, wie Sie die Weiterleitung fortsetzen.
+Die E-Mail „Request Bins: forwarding was paused on one of your bins“ nennt den Bin mit seiner Bezeichnung und seiner URL sowie den Host, an den er weitergeleitet hat, nie den Pfad oder die Query. Sie nennt den Grund, aus dem die Weiterleitung pausiert hat, mit dem letzten Fehler, und sagt, dass der Bin Ihren Server selbst geprüft hat und auch das fehlschlug. Sie sagt, dass Requests weiterhin aufgezeichnet, aber keine weitergeleitet werden, sodass die in der Zwischenzeit aufgezeichneten auch später nicht weitergeleitet werden, ebenso wenig die, die gewartet haben, es sei denn, Sie setzen die Weiterleitung vor ihrem nächsten Versuch fort. Am Ende steht, wie Sie die Weiterleitung fortsetzen.
 
 Der Event-Typ des Webhooks ist `bind.forwarding.paused`, und sein Body lautet:
 
@@ -259,9 +265,52 @@ Der Event-Typ des Webhooks ist `bind.forwarding.paused`, und sein Body lautet:
 }
 ```
 
-`reason` ist `failed_in_a_row` oder `failing_for_an_hour`, `failures` gibt an, wie viele Sendeversuche in Folge fehlgeschlagen waren, und `last_error`, was beim letzten davon schiefging. `forward_host` ist nur der Host der Weiterleitungs-URL: Ein Hinweis enthält nie den Pfad oder die Query der URL, die ein Secret enthalten können.
+`reason` ist `failed_in_a_row` oder `failing_for_an_hour`, und `failures` gibt an, wie viele Sendeversuche in Folge die Pause gezählt hat, was nicht das `failures` eines Events [`bind.forwarding.failing`](#failing) ist. `last_error` ist, was beim letzten fehlgeschlagenen Versuch schiefging, ob er zählte oder nicht, daher kann es eine Antwort `4xx` sein, etwa `HTTP 404`, die nicht zu den `failures` gehört. `forward_host` ist nur der Host der Weiterleitungs-URL: Ein Hinweis enthält nie den Pfad oder die Query der URL, die ein Secret enthalten können.
 
 Um die Weiterleitung fortzusetzen, sobald Ihr Server repariert ist, wählen Sie **Resume** auf der Karte Forwarding, oder setzen Sie `forward_url` mit `PATCH /v1/bins/{id}` erneut, auf dieselbe oder eine neue URL. Die Weiterleitung beginnt wieder mit dem nächsten Request, den der Bin aufzeichnet, und **Send a test** zeigt, ob Ihr Server antwortet.
+
+## Wenn nichts durchkommt {#failing}
+
+Jede Weiterleitung eines Bins kann fehlschlagen, ohne dass er je pausiert: Ihr Server lehnt jede mit einem `4xx` ab oder lässt jede fehlschlagen, während er ein `GET` noch beantwortet, oder die Pipeline des Bins lässt jede fehlschlagen, bevor etwas gesendet wird. Die Weiterleitung läuft weiter: Der Bin zeichnet weiter Requests auf und versucht, jeden weiterzuleiten, aber ein Request, dessen Versuche alle fehlgeschlagen sind, wird nicht erneut gesendet. Darum benachrichtigt der Bin den Workspace und hält nichts an.
+
+**Was gezählt wird**, sind Versuche in Folge, bei denen nichts durchkam, gleich aus welchem Grund: eine Antwort `4xx` oder `5xx`, ein Timeout, eine Verbindung oder ein Host, die fehlschlagen, eine Adresse, an die der Bin nicht sendet, eine fehlgeschlagene Pipeline oder ein Request, den er nicht so weitersenden konnte, wie er war. Nur ein Versuch, der fehlschlägt, weil die eigene Namensauflösung des Bins ausgefallen ist, wird nicht gezählt. Eine Antwort `2xx` oder `3xx` beendet die Zählung, ebenso wenn Sie die Weiterleitungs-URL setzen oder löschen oder die Pipeline ändern. Eine Antwort auf die eigene Prüfung des Bins vor einer Pause beendet sie nicht.
+
+**Der Workspace wird benachrichtigt**, wenn die Zählung die Grenzen einer Pause erreicht: 20 Versuche in Folge oder eine Stunde, in der nichts durchkam. Er wird einmal pro Zählung benachrichtigt und höchstens einmal am Tag für jeden Bin: Eine zweite Benachrichtigung kommt erst, wenn etwas durchgekommen ist oder Sie die Weiterleitungs-URL oder die Pipeline des Bins geändert haben. Sie geht per E-Mail an den Owner des Workspaces, sofern Sie keine andere Adresse wählen, und über einen Webhook, falls Sie einen einrichten, beides unter **Notifications** in Ihrer Kontokonsole. Keine wird gesendet, solange ein Bin [pausiert](#paused) ist, wofür es eine eigene Benachrichtigung gibt, oder wenn er nicht mehr weiterleitet.
+
+Die E-Mail „Request Bins: nothing is getting through from one of your bins“ nennt den Bin mit seiner Bezeichnung und seiner URL sowie den Host, an den er weiterleitet, nie den Pfad oder die Query. Sie nennt, seit wann nichts durchkommt und wie viele Versuche in Folge fehlgeschlagen sind, und, soweit sie es sagen kann, warum der letzte fehlgeschlagen ist. Sie sagt, dass die Weiterleitung weiterläuft, und wo Sie nachsehen: auf der Karte Forwarding des Bins, die den letzten Fehler zeigt, und bei **Send a test**, um Ihren Server zu prüfen, sobald Sie ihn repariert haben. Sie sagt auch, dass mit Ihrem Server alles in Ordnung sein kann, wenn Sie diese Requests nicht erwarten, weil jeder, der die URL des Bins hat, an ihn senden kann, und dass **Stop forwarding** die Weiterleitung abschaltet, wenn Sie sie nicht mehr brauchen.
+
+Der Event-Typ des Webhooks ist `bind.forwarding.failing`, und sein Body lautet:
+
+```json
+{
+  "type": "bind.forwarding.failing",
+  "workspace_id": "{{WORKSPACE_ID}}",
+  "data": {
+    "bin_id": "bin_3f9a1c7e5b2d8f4a6c0e9b17",
+    "label": "Quickstart",
+    "url": "https://nnbin.net/b/w4tz8hcv2qnd",
+    "forward_host": "api.example.com",
+    "failures": 20,
+    "failing_since": "2026-10-26T13:41:08.123456Z",
+    "last_failure": "refused",
+    "last_status": 404,
+    "last_failure_at": "2026-10-26T14:05:12.345678Z"
+  }
+}
+```
+
+`failures` gibt an, bei wie vielen Versuchen in Folge nichts durchkam. Es ist nicht das `failures` einer Pause, das nur die Sendeversuche zählt, die auf eine Pause angerechnet werden. `failing_since` ist, wann die Zählung begann, und `last_failure_at`, wann der letzte Versuch fehlschlug. `last_failure` nennt, warum er fehlschlug, und `last_status` ist der Status, mit dem Ihr Server geantwortet hat, oder `null`, wenn er nicht geantwortet hat. `forward_host` ist nur der Host, und nichts, was ein Absender oder eine Pipeline geschrieben hat, steht im Event.
+
+| `last_failure` | Was geschah |
+| --- | --- |
+| `refused` | Ihr Server hat mit einem `4xx` geantwortet. |
+| `server_error` | Ihr Server hat mit einem `5xx` geantwortet. |
+| `no_answer` | Ein Timeout, eine Verbindung, die fehlschlug, oder ein Host, der sich nicht auflöst. |
+| `address_refused` | Der Bin sendet nicht an die Adresse, die Ihr Host jetzt hat. |
+| `pipeline_failed` | Die Pipeline des Bins ist fehlgeschlagen, also wurde nichts gesendet. |
+| `unsendable` | Der Request konnte nicht so weitergesendet werden, wie er war. |
+
+`last_failure` ist `null`, wenn der Bin den Grund nicht nennen kann. Behandeln Sie es als offenen String und sehen Sie einen Standardfall für Werte vor, die Sie nicht kennen.
 
 ## Woher Weiterleitungen kommen {#source-address}
 

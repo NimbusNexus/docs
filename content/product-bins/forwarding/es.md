@@ -161,7 +161,7 @@ La respuesta es el bin. Lleva `forward_pipeline`, `forward_pipeline_version`, qu
 | --- | --- |
 | Se ejecuta | Enviado como siempre, con las cabeceras de la pipeline y después las nuestras. |
 | Omite la petición con un filtro | No reenviado, con el motivo `filtered`. No se vuelve a intentar y no cuenta para una [pausa](#paused). |
-| Falla, por ejemplo por un paso que lee el cuerpo cuando el cuerpo no es JSON, o por un secreto que ya no existe | Fallido al instante. `last_error` es `pipeline_failed: step <index>: <reason>: …`, con el paso contado desde 0, como en `steps`. No cuenta para una [pausa](#paused) y no reinicia los recuentos: no se envió nada, así que no dice nada de tu servidor. |
+| Falla, por ejemplo por un paso que lee el cuerpo cuando el cuerpo no es JSON, o por un secreto que ya no existe | Fallido al instante. `last_error` es `pipeline_failed: step <index>: <reason>: …`, con el paso contado desde 0, como en `steps`. No cuenta para una [pausa](#paused) y no reinicia los recuentos: no se envió nada, así que no dice nada de tu servidor. Sí cuenta como un intento en el que [no se entregó nada](#failing). |
 
 Cada intento ejecuta la pipeline tal como la tiene el bin en ese momento y vuelve a leer sus secretos, así que, si sustituyes un secreto, el valor nuevo se envía a partir del siguiente intento. Los reenvíos de una petición muestran la versión que se ejecutó, el paso que omitió o hizo fallar el reenvío, si se reescribió el cuerpo y las cabeceras enviadas, con la credencial enmascarada.
 
@@ -174,13 +174,13 @@ Un intento termina por timeout cuando tu servidor tarda más de 10 segundos en a
 | El intento terminó con | Qué pasa |
 | --- | --- |
 | Una respuesta `2xx` o `3xx` | Enviado. No se sigue la redirección. |
-| Un error de conexión, un timeout, `408`, `429` o un `5xx` | Se vuelve a intentar, hasta agotar los intentos del plan. |
-| Cualquier otro `4xx` | Fallido al instante: volver a enviar la misma petición no cambiará un `400` ni un `404`. |
+| Un error de conexión, un timeout, `408`, `429` o un `5xx` | Se vuelve a intentar, hasta agotar los intentos del plan. Un `408` o un `429` no cuenta para una [pausa](#paused). |
+| Cualquier otro `4xx` | Fallido al instante: volver a enviar la misma petición no cambiará un `400` ni un `404`. No cuenta para una [pausa](#paused). |
 | Una URL de reenvío que ya no supera [las comprobaciones](#target) | Fallido al instante. |
 
 Un intento fallido se reintenta 30 segundos después, y luego 2 minutos, 10 minutos y 30 minutos después de cada uno de los intentos que siguen, hasta agotar los intentos del plan: 3 en Starter, así que el último llega unos dos minutos y medio después del primero, y 5 en Pro y Custom, unos 43 minutos después. Cuando una respuesta `408`, `429` o `5xx` lleva `Retry-After` pidiendo una espera más larga, el bin espera ese tiempo en su lugar, hasta una hora.
 
-Antes de cada intento, el bin vuelve a comprobar que puede enviar. Un reenvío se descarta, como no reenviado, en cuanto el bin se ha borrado o suspendido, el reenvío se ha detenido o [pausado](#paused), el workspace se ha suspendido o el plan ya no incluye el reenvío. Cada intento va a la URL que el bin tiene en ese momento, así que, si cambias la URL, un reenvío que está esperando va a la nueva a partir de su siguiente intento.
+Antes de cada intento, el bin vuelve a comprobar que puede enviar. Un reenvío se descarta, como no reenviado, en cuanto el bin se ha borrado o suspendido, el reenvío se ha detenido o [pausado](#paused), el workspace se ha suspendido o el plan ya no incluye el reenvío. Cada intento va a la URL que el bin tiene en ese momento, así que, si cambias la URL, un reenvío que está esperando va a la nueva a partir de su siguiente intento. Si la credencial que la pipeline añade a la query lleva la URL a más de 8.192 caracteres, el reenvío falla al instante y no se vuelve a intentar, y su `last_error` empieza por `unsendable:`. Para evitarlo, pon la clave de API en una cabecera, no en la query.
 
 Solo se envían las peticiones que llegan mientras un bin reenvía: activar el reenvío no envía nada de lo que el bin registró antes. Cada petición se reenvía por separado, así que una petición enviada dos veces se registra dos veces y se reenvía dos veces. Las peticiones no mantienen su orden: una que se reintenta puede llegar a tu servidor después de otra que llegó más tarde.
 
@@ -232,13 +232,19 @@ La [referencia](/docs/product-bins/reference#forwards) tiene todos los campos, e
 
 ## Cuando el reenvío se pausa {#paused}
 
-Cuando tu servidor no deja de fallar, el bin deja de enviarle peticiones: el reenvío se pausa tras 20 intentos fallidos seguidos, o tras una hora en la que fallaron todos los intentos. Un intento que tenga éxito reinicia los dos recuentos.
+Cuando tu servidor no deja de fallar, el bin deja de enviarle peticiones: tras 20 intentos fallidos seguidos, o tras una hora en la que fallaron todos los intentos, comprueba él mismo tu servidor, y el reenvío se pausa solo si eso también falla. Un intento que tenga éxito reinicia los dos recuentos.
 
-Mientras el reenvío está pausado, el bin sigue registrando pero no envía nada: cada petición que llega, y cada reenvío que estaba esperando, se marca como no reenviado, con el motivo `paused`, y ninguno se envía más tarde. El bin muestra cuándo y por qué se pausó: **Paused** en su tarjeta Forwarding, y `forward_paused_at` y `forward_paused_reason` (`failed_in_a_row` o `failing_for_an_hour`) en la API.
+**Qué cuenta.** Un intento fallido es una respuesta `5xx`, un timeout, una conexión que falla, o una URL de reenvío que ya no supera [las comprobaciones](#target), incluido un host que no se resuelve. **Qué no cuenta:** cualquier respuesta `4xx`, incluidas `408` y `429`, porque tu servidor respondió y rechazó lo que recibió; una pipeline que falla, y una petición que el bin no pudo reenviar tal como estaba, porque no se envió nada; y un intento que falla porque la resolución de nombres del propio bin está caída. Ninguno suma a los recuentos, y ninguno los reinicia.
+
+**Antes de pausarse, el bin comprueba tu servidor.** Envía hasta dos peticiones que ningún emisor escribió, una tras otra, y se detiene en la primera a la que tu servidor responde con algo por debajo de `500`: un `GET` simple a la URL de reenvío tal como la fijaste, sin la ruta ni la query de una petición, sin cuerpo y sin credencial; y, si eso falla, el [evento de prueba](#test) a través de la pipeline del bin, tal como lo envía **Send a test**. Una respuesta por debajo de `500`, incluso un `404` o un `405`, significa que tu servidor está activo: el bin no se pausa, y los dos recuentos se reinician. Se pausa solo si fallan las dos. Si la pipeline descarta el evento o falla con él, no se envía ningún evento, y el `GET` decide por sí solo. El bin no guarda lo que tu servidor responde a estas dos. Así que un servidor que responde al `GET` no se pausa, aunque falle todos los reenvíos: en su lugar, [el bin te avisa](#failing).
+
+**Las dos peticiones pueden aparecer en los logs de tu servidor** aunque nadie haya elegido **Send a test**. Llevan las cabeceras de la prueba, `User-Agent: NimbusNexus-Request-Bins (forward test)` y `X-Request-Bins-Request: test`, así que puedes distinguirlas de un reenvío. Un servidor que actúa ante un `GET`, como hacen algunos hooks de despliegue, actúa también ante este.
+
+Mientras el reenvío está pausado, el bin sigue registrando pero no envía nada: cada petición que llega, y cada reenvío que estaba esperando cuando llega su siguiente intento, se marca como no reenviado, con el motivo `paused`, y ninguno se envía más tarde. Un reenvío que sigue esperando cuando reanudas sale en su siguiente intento. El bin muestra cuándo y por qué se pausó: **Paused** en su tarjeta Forwarding, y `forward_paused_at` y `forward_paused_reason` (`failed_in_a_row` o `failing_for_an_hour`) en la API.
 
 **Se avisa al workspace**, una vez por cada pausa, igual que se le avisa de sus peticiones del mes: por email, que va al propietario del workspace salvo que elijas otra dirección, y con un webhook si configuras uno. Ambos están en **Notifications** en tu consola de la cuenta. Reanudar no envía nada.
 
-El email, "Request Bins: forwarding was paused on one of your bins", nombra el bin por su etiqueta y su URL, y el host al que reenviaba, nunca la ruta ni la query. Indica por qué se pausó el bin, con el último error, y que las peticiones se siguen registrando pero no se reenvía ninguna, así que las que se registren entretanto no se reenviarán más tarde. Termina explicando cómo reanudarlo.
+El email, "Request Bins: forwarding was paused on one of your bins", nombra el bin por su etiqueta y su URL, y el host al que reenviaba, nunca la ruta ni la query. Indica por qué se pausó el bin, con el último error, y que el bin comprobó él mismo tu servidor y eso también falló. Indica que las peticiones se siguen registrando pero no se reenvía ninguna, así que las que se registren entretanto no se reenviarán más tarde, ni las que estaban esperando, salvo que reanudes antes de su siguiente intento. Termina explicando cómo reanudarlo.
 
 El tipo de evento del webhook es `bind.forwarding.paused`, y su cuerpo es:
 
@@ -259,9 +265,52 @@ El tipo de evento del webhook es `bind.forwarding.paused`, y su cuerpo es:
 }
 ```
 
-`reason` es `failed_in_a_row` o `failing_for_an_hour`, `failures` es cuántos envíos seguidos habían fallado, y `last_error` es qué salió mal en el último de ellos. `forward_host` es solo el host de la URL de reenvío: un aviso nunca lleva la ruta ni la query de la URL, que pueden contener un secreto.
+`reason` es `failed_in_a_row` o `failing_for_an_hour`, y `failures` es cuántos envíos seguidos contó la pausa, que no es el `failures` de un evento [`bind.forwarding.failing`](#failing). `last_error` es qué salió mal en el último intento que falló, contara o no, así que puede ser una respuesta `4xx`, como `HTTP 404`, que no está entre los `failures`. `forward_host` es solo el host de la URL de reenvío: un aviso nunca lleva la ruta ni la query de la URL, que pueden contener un secreto.
 
 Para reanudarlo cuando tu servidor esté arreglado, elige **Resume** en la tarjeta Forwarding, o vuelve a fijar `forward_url` con `PATCH /v1/bins/{id}`, con la misma URL o con una nueva. El reenvío vuelve a empezar con la siguiente petición que registre el bin, y **Send a test** muestra si tu servidor responde.
+
+## Cuando no se entrega nada {#failing}
+
+Todos los reenvíos de un bin pueden fallar sin que se pause nunca: tu servidor rechaza cada uno con un `4xx`, o falla en cada uno mientras sigue respondiendo a un `GET`, o la pipeline del bin falla en cada uno antes de que se envíe nada. El reenvío sigue activo: el bin sigue registrando peticiones e intentando reenviar cada una, pero una petición cuyos intentos han fallado todos no se vuelve a enviar. Por eso el bin avisa al workspace y no detiene nada.
+
+**Lo que cuenta** son los intentos seguidos en los que no se entregó nada, sea cual sea el motivo: una respuesta `4xx` o `5xx`, un timeout, una conexión o un host que falla, una dirección a la que el bin no envía, una pipeline que falla, o una petición que no pudo reenviar tal como estaba. Solo un intento que falla porque la resolución de nombres del propio bin está caída no se cuenta. Una respuesta `2xx` o `3xx` termina el recuento, y también lo termina fijar o borrar la URL de reenvío, o cambiar la pipeline. Una respuesta a la propia comprobación del bin antes de una pausa no lo termina.
+
+**Se avisa al workspace** cuando el recuento llega a los límites de una pausa: 20 intentos seguidos, o una hora en la que no se entregó nada. Se le avisa una vez por cada recuento, y como máximo una vez al día por cada bin: no llega un segundo aviso hasta que algo se haya entregado o hayas cambiado la URL de reenvío o la pipeline del bin. El aviso va por email al propietario del workspace salvo que elijas otra dirección, y con un webhook si configuras uno, ambos en **Notifications** en tu consola de la cuenta. No se envía ninguno mientras un bin está [pausado](#paused), que tiene su propio aviso, ni cuando ya no reenvía.
+
+El email, "Request Bins: nothing is getting through from one of your bins", nombra el bin por su etiqueta y su URL, y el host al que reenvía, nunca la ruta ni la query. Indica desde cuándo no se entrega nada y cuántos intentos seguidos han fallado y, cuando puede decirlo, por qué falló el último. Indica que el reenvío sigue activo, y dónde mirar: la tarjeta Forwarding del bin, que muestra el último fallo, y **Send a test**, para comprobar tu servidor cuando lo hayas arreglado. También indica que tu servidor puede estar bien si no esperas estas peticiones, porque cualquiera que tenga la URL del bin puede enviarle peticiones, y que **Stop forwarding** desactiva el reenvío si ya no lo necesitas.
+
+El tipo de evento del webhook es `bind.forwarding.failing`, y su cuerpo es:
+
+```json
+{
+  "type": "bind.forwarding.failing",
+  "workspace_id": "{{WORKSPACE_ID}}",
+  "data": {
+    "bin_id": "bin_3f9a1c7e5b2d8f4a6c0e9b17",
+    "label": "Quickstart",
+    "url": "https://nnbin.net/b/w4tz8hcv2qnd",
+    "forward_host": "api.example.com",
+    "failures": 20,
+    "failing_since": "2026-10-26T13:41:08.123456Z",
+    "last_failure": "refused",
+    "last_status": 404,
+    "last_failure_at": "2026-10-26T14:05:12.345678Z"
+  }
+}
+```
+
+`failures` es el número de intentos seguidos en los que no se entregó nada. No es el `failures` de una pausa, que cuenta solo los envíos que cuentan para una pausa. `failing_since` es cuándo empezó el recuento, y `last_failure_at`, cuándo falló el último intento. `last_failure` dice por qué falló, y `last_status` es el estado con el que respondió tu servidor, o `null` cuando no respondió. `forward_host` es solo el host, y nada de lo que escribió un emisor o una pipeline va en el evento.
+
+| `last_failure` | Qué pasó |
+| --- | --- |
+| `refused` | Tu servidor respondió con un `4xx`. |
+| `server_error` | Tu servidor respondió con un `5xx`. |
+| `no_answer` | Un timeout, una conexión que falló, o un host que no se resuelve. |
+| `address_refused` | El bin no envía a la dirección que tiene ahora tu host. |
+| `pipeline_failed` | La pipeline del bin falló, así que no se envió nada. |
+| `unsendable` | La petición no pudo reenviarse tal como estaba. |
+
+`last_failure` es `null` cuando el bin no puede decir por qué. Trátalo como una cadena abierta y ten un caso por defecto para un valor que no conozcas.
 
 ## De dónde vienen los reenvíos {#source-address}
 

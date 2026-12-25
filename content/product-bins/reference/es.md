@@ -150,7 +150,7 @@ Las listas se paginan con `limit` (de 1 a 200, 50 por defecto) y `offset` (de 0 
 | `last_request_at` | Cuándo llegó la última, o `null`. |
 | `period_requests` | Las peticiones de este mes contadas para el bin, frente a `bin_request_ceiling` de [`GET /v1/usage`](#plan). |
 | `forward_url` | Adónde [reenvía](#forwarding) el bin cada petición que registra, o `null` si no reenvía. |
-| `forward_paused_at`, `forward_paused_reason` | Cuándo se [pausó](/docs/product-bins/forwarding#paused) el reenvío tras envíos fallidos, y por qué: `failed_in_a_row` o `failing_for_an_hour`. `null` y vacío mientras no está pausado. |
+| `forward_paused_at`, `forward_paused_reason` | Cuándo se [pausó](/docs/product-bins/forwarding#paused) el reenvío tras envíos fallidos y una comprobación de tu servidor que también falló, y por qué: `failed_in_a_row` o `failing_for_an_hour`. `null` y vacío mientras no está pausado. |
 | `forward_last_error`, `forward_last_error_at` | El último envío que falló: qué salió mal, como `HTTP 503` o un timeout, nunca lo que contenía la petición; y cuándo. |
 | `forward_pipeline` | La [pipeline](#pipeline) que ejecuta primero cada reenvío, o `null`. Un paso de credencial que haya en ella hace referencia a su secreto por el id. |
 | `forward_pipeline_version` | Sube con cada cambio de la pipeline, también cuando se quita; `0` antes del primero. El `pipeline.version` de un reenvío es la versión que se ejecutó. |
@@ -264,9 +264,9 @@ En la consola, **By path**, encima de la lista de un bin, muestra los mismos gru
 
 ### Reenvío {#forwarding}
 
-Un bin en Starter, Pro o Custom puede reenviar cada petición que registra a una sola URL https tuya. [Reenvío](/docs/product-bins/forwarding) cubre qué se envía, los reintentos, los límites y cuándo se pausa el reenvío; esta sección cubre la API.
+Un bin en Starter, Pro o Custom puede reenviar cada petición que registra a una sola URL https tuya. [Reenvío](/docs/product-bins/forwarding) cubre qué se envía, los reintentos, los límites, cuándo se pausa el reenvío y cuándo no se entrega nada; esta sección cubre la API.
 
-`PATCH /v1/bins/{id}` con `forward_url` fija la URL, y `null` o `""` detiene el reenvío. Volver a fijar una URL, aunque sea la misma, reanuda un bin cuyo reenvío se [pausó](/docs/product-bins/forwarding#paused), y reinicia su recuento de envíos fallidos. En Free la respuesta es `402` `not_entitled`, con `details.feature` `forwarding`. Una URL a la que un bin no reenvía es un `422` `validation_error` cuya entrada tiene el tipo `bins.forward_target`, el `loc` `["body", "forward_url"]` y un `params.reason`:
+`PATCH /v1/bins/{id}` con `forward_url` fija la URL, y `null` o `""` detiene el reenvío. Volver a fijar una URL, aunque sea la misma, reanuda un bin cuyo reenvío se [pausó](/docs/product-bins/forwarding#paused), y reinicia sus recuentos de envíos fallidos y de intentos en los que no se entregó nada. En Free la respuesta es `402` `not_entitled`, con `details.feature` `forwarding`. Una URL a la que un bin no reenvía es un `422` `validation_error` cuya entrada tiene el tipo `bins.forward_target`, el `loc` `["body", "forward_url"]` y un `params.reason`:
 
 | `reason` | Por qué |
 | --- | --- |
@@ -279,11 +279,11 @@ Un bin en Starter, Pro o Custom puede reenviar cada petición que registra a una
 | `not_public` | Su host no resuelve, o resuelve a una dirección que no es pública, como una privada, de loopback o link-local. |
 | `missing` | Un envío de prueba a un bin sin URL de reenvío. |
 
-Trata `reason`, `forward_paused_reason` y el `reason` de un reenvío como cadenas abiertas, y ten un caso por defecto para un valor que no conozcas.
+Trata `reason`, `forward_paused_reason`, el `reason` de un reenvío y el `last_failure` de un evento `bind.forwarding.failing` como cadenas abiertas, y ten un caso por defecto para un valor que no conozcas.
 
 Cambiar la URL de reenvío de un bin cuya pipeline tiene un paso de credencial requiere **admin**: decide adónde se envía el secreto. Volver a fijar la misma URL, para reanudarlo, o quitarla sigue requiriendo solo **write**.
 
-Cuando el reenvío se pausa, se avisa al workspace una vez, por email y con un webhook con el tipo de evento `bind.forwarding.paused`; [Cuando el reenvío se pausa](/docs/product-bins/forwarding#paused) muestra el cuerpo del webhook.
+Cuando el reenvío se pausa, se avisa al workspace una vez, por email y con un webhook con el tipo de evento `bind.forwarding.paused`; [Cuando el reenvío se pausa](/docs/product-bins/forwarding#paused) muestra el cuerpo del webhook. Cuando no se entrega nada, se le avisa como máximo una vez al día por cada bin, por email y con un webhook con el tipo de evento `bind.forwarding.failing`; [Cuando no se entrega nada](/docs/product-bins/forwarding#failing) muestra ese cuerpo.
 
 ### Prueba una URL de reenvío {#forward-test}
 
@@ -311,7 +311,7 @@ La pipeline del bin se ejecuta primero sobre el evento de prueba, como en cada r
 | `url` | Adónde va: la URL de reenvío que tiene el bin, con la ruta y la query de la petición añadidas. La `url` se fija cuando llega la petición y de nuevo en cada intento, así que muestra adónde fue el último intento. |
 | `attempts`, `max_attempts` | Los intentos hechos hasta ahora, y el máximo que permitía el plan cuando se puso en cola. |
 | `next_attempt_at` | Cuándo toca el siguiente intento, mientras `state` es `retrying`; si no, `null`. |
-| `last_error` | Qué salió mal en el último intento, como `HTTP 503`, un timeout o `pipeline_failed: …`, o por qué está esperando, o qué paso lo omitió; vacío una vez enviado. |
+| `last_error` | Qué salió mal en el último intento, como `HTTP 503`, un timeout, `pipeline_failed: …` o `unsendable: …` (un reenvío que el bin no pudo enviar tal como estaba, que falla al instante y no se vuelve a intentar), o por qué está esperando, o qué paso lo omitió; vacío una vez enviado. |
 | `answer` | Lo que respondió tu servidor en el último intento, con la misma forma que en una [prueba](#forward-test). `null` cuando ese intento no obtuvo respuesta. Si la respuesta repetía una credencial que añadió la pipeline, ahí aparece como `[redacted]`. |
 | `duration_ms` | Cuánto tardó el último intento; `null` antes del primero. |
 | `created_at` | Cuándo se puso en cola. |
