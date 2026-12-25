@@ -2,7 +2,7 @@
 title: "Transfert"
 description: "Un bin peut transférer chaque requête qu’il enregistre vers votre propre serveur et conserver ce que votre serveur a répondu — ce qui est envoyé, un pipeline qui ajoute le justificatif qu’attend votre serveur ou remodèle la requête, les réessais, les limites et l’adresse d’où viennent les transferts."
 publishedAt: 2026-10-26
-updatedAt: 2026-11-03
+updatedAt: 2026-12-25
 kind: concept
 ---
 
@@ -161,7 +161,7 @@ La réponse est le bin. Il porte `forward_pipeline`, `forward_pipeline_version`,
 | --- | --- |
 | S’exécute | Envoyé normalement, avec les headers du pipeline, puis les nôtres. |
 | Écarte la requête avec un filtre | Non transféré, avec la raison `filtered`. Il n’est pas réessayé et ne compte pas pour la [mise en pause](#paused). |
-| Échoue, par exemple quand une étape porte sur un corps qui n’est pas du JSON, ou qu’un secret n’existe plus | Échec immédiat. `last_error` vaut `pipeline_failed: step <index>: <reason>: …`, l’étape étant numérotée à partir de 0, comme dans `steps`. Il compte pour la mise en pause, comme un envoi en échec. |
+| Échoue, par exemple quand une étape porte sur un corps qui n’est pas du JSON, ou qu’un secret n’existe plus | Échec immédiat. `last_error` vaut `pipeline_failed: step <index>: <reason>: …`, l’étape étant numérotée à partir de 0, comme dans `steps`. Il ne compte pas pour la [mise en pause](#paused) et ne fait pas repartir les décomptes de zéro : rien n’a été envoyé, donc il ne dit rien de votre serveur. Il compte tout de même comme une tentative où [rien n’est passé](#failing). |
 
 Chaque tentative exécute le pipeline tel que le bin le détient à ce moment-là, et relit ses secrets : la nouvelle valeur d’un secret remplacé part donc dès la tentative suivante. Les transferts d’une requête montrent la version qui s’est exécutée, l’étape qui a écarté le transfert ou l’a fait échouer, si le corps a été réécrit, et les headers envoyés, justificatif masqué.
 
@@ -174,13 +174,13 @@ Une tentative expire quand votre serveur met plus de 10 secondes à accepter la 
 | La tentative s’est terminée par | Ce qui se passe |
 | --- | --- |
 | Une réponse `2xx` ou `3xx` | Envoyé. Une redirection n’est pas suivie. |
-| Une erreur de connexion, un timeout, `408`, `429` ou un `5xx` | Réessayé, jusqu’à épuisement des tentatives du plan. |
-| Tout autre `4xx` | Échec immédiat : renvoyer la même requête ne changera rien à un `400` ni à un `404`. |
+| Une erreur de connexion, un timeout, `408`, `429` ou un `5xx` | Réessayé, jusqu’à épuisement des tentatives du plan. Un `408` ou un `429` ne compte pas pour la [mise en pause](#paused). |
+| Tout autre `4xx` | Échec immédiat : renvoyer la même requête ne changera rien à un `400` ni à un `404`. Il ne compte pas pour la [mise en pause](#paused). |
 | Une URL de transfert qui ne passe plus [les vérifications](#target) | Échec immédiat. |
 
 Une tentative échouée est réessayée 30 secondes plus tard, puis 2 minutes, 10 minutes et 30 minutes après chacune des tentatives suivantes, jusqu’à épuisement des tentatives du plan : 3 sur Starter, si bien que la dernière arrive environ deux minutes et demie après la première, et 5 sur Pro et Custom, environ 43 minutes après. Quand une réponse `408`, `429` ou `5xx` porte un `Retry-After` qui demande une attente plus longue, le bin attend plutôt ce délai, jusqu’à une heure.
 
-Avant chaque tentative, le bin vérifie de nouveau qu’il peut envoyer. Un transfert est abandonné, et marqué comme non transféré, dès que le bin a été supprimé ou suspendu, que le transfert a été arrêté ou [mis en pause](#paused), que l’espace de travail a été suspendu, ou que le plan n’inclut plus le transfert. Un transfert part vers l’URL définie à l’arrivée de sa requête : changer l’URL ne déplace donc pas les transferts déjà en attente.
+Avant chaque tentative, le bin vérifie de nouveau qu’il peut envoyer. Un transfert est abandonné, et marqué comme non transféré, dès que le bin a été supprimé ou suspendu, que le transfert a été arrêté ou [mis en pause](#paused), que l’espace de travail a été suspendu, ou que le plan n’inclut plus le transfert. Chaque tentative part vers l’URL que le bin détient à ce moment-là : si vous changez l’URL, un transfert qui attend part donc vers la nouvelle dès sa tentative suivante. Si le justificatif que le pipeline ajoute à la query string porte l’URL à plus de 8,192 caractères, le transfert échoue immédiatement et n’est pas réessayé, et son `last_error` commence par `unsendable:`. Pour l’éviter, placez la clé API dans un header, pas dans la query string.
 
 Seules les requêtes qui arrivent pendant qu’un bin transfère sont envoyées : activer le transfert n’envoie rien de ce que le bin a enregistré avant. Chaque requête est transférée séparément : une requête envoyée deux fois est donc enregistrée deux fois et transférée deux fois. L’ordre des requêtes n’est pas conservé : une requête réessayée peut atteindre votre serveur après une requête arrivée plus tard.
 
@@ -232,13 +232,19 @@ La [référence](/docs/product-bins/reference#forwards) donne chaque champ, chaq
 
 ## Quand le transfert se met en pause {#paused}
 
-Quand votre serveur échoue sans cesse, le bin cesse de lui envoyer des requêtes : le transfert se met en pause après 20 tentatives échouées d’affilée, ou après une heure pendant laquelle toutes les tentatives ont échoué. Une seule tentative réussie fait repartir les deux décomptes de zéro.
+Quand votre serveur échoue sans cesse, le bin cesse de lui envoyer des requêtes : après 20 tentatives échouées d’affilée, ou après une heure pendant laquelle toutes les tentatives ont échoué, il interroge lui-même votre serveur, et le transfert ne se met en pause que si cela échoue aussi. Une seule tentative réussie fait repartir les deux décomptes de zéro.
 
-Tant que le transfert est en pause, le bin continue d’enregistrer mais n’envoie rien : chaque requête qui arrive, et chaque transfert qui attendait, est marqué non transféré, avec la raison `paused`, et aucun n’est envoyé plus tard. Le bin indique quand et pourquoi il s’est mis en pause : **Paused** sur sa carte Forwarding, et `forward_paused_at` et `forward_paused_reason` (`failed_in_a_row` ou `failing_for_an_hour`) dans l’API.
+**Ce qui compte.** Une tentative échouée est une réponse `5xx`, un timeout, une connexion qui échoue, ou une URL de transfert qui ne passe plus [les vérifications](#target), un hôte qui ne se résout pas compris. **Ce qui ne compte pas :** toute réponse `4xx`, `408` et `429` comprises, puisque votre serveur a répondu et refusé ce qu’il a reçu ; un pipeline en échec, et une requête que le bin n’a pas pu transmettre telle quelle, puisque rien n’a été envoyé ; et une tentative qui échoue parce que la résolution de noms du bin lui-même est en panne. Aucune n’ajoute aux décomptes, et aucune ne les fait repartir de zéro.
+
+**Avant de se mettre en pause, le bin interroge votre serveur.** Il envoie jusqu’à deux requêtes qu’aucun expéditeur n’a écrites, l’une après l’autre, et s’arrête à la première à laquelle votre serveur répond par un statut inférieur à `500` : un simple `GET` vers l’URL de transfert telle que vous l’avez définie, sans le chemin ni la query string d’une requête, sans corps et sans justificatif ; et, si cela échoue, l’[événement de test](#test) à travers le pipeline du bin, tel que **Send a test** l’envoie. Une réponse inférieure à `500`, y compris un `404` ou un `405`, signifie que votre serveur est en marche : le bin ne se met pas en pause, et les deux décomptes repartent de zéro. Il ne se met en pause que si les deux échouent. Si le pipeline écarte l’événement ou échoue dessus, aucun événement n’est envoyé, et le `GET` décide seul. Le bin ne garde pas ce que votre serveur répond à ces deux requêtes. Un serveur qui répond au `GET` n’est donc pas mis en pause, même s’il fait échouer chaque transfert : dans ce cas, [le bin vous avertit](#failing).
+
+**Les deux requêtes peuvent apparaître dans les logs de votre serveur** alors que personne n’a choisi **Send a test**. Elles portent les headers du test, `User-Agent: NimbusNexus-Request-Bins (forward test)` et `X-Request-Bins-Request: test`, ce qui permet de les distinguer d’un transfert. Un serveur qui agit sur un `GET`, comme certains hooks de déploiement, agit aussi sur celui-ci.
+
+Tant que le transfert est en pause, le bin continue d’enregistrer mais n’envoie rien : chaque requête qui arrive, et chaque transfert en attente quand sa prochaine tentative arrive, est marqué non transféré, avec la raison `paused`, et aucun n’est envoyé plus tard. Un transfert qui attend encore quand vous reprenez est envoyé à sa prochaine tentative. Le bin indique quand et pourquoi il s’est mis en pause : **Paused** sur sa carte Forwarding, et `forward_paused_at` et `forward_paused_reason` (`failed_in_a_row` ou `failing_for_an_hour`) dans l’API.
 
 **L’espace de travail en est averti**, une fois par pause, comme il l’est pour les requêtes du mois : par e-mail, envoyé au propriétaire de l’espace de travail sauf si vous choisissez une autre adresse, et par un webhook si vous en configurez un. Les deux se trouvent sous **Notifications** dans votre console de compte. La reprise n’envoie rien.
 
-L’e-mail, « Request Bins: forwarding was paused on one of your bins », nomme le bin par son libellé et son URL, ainsi que l’hôte vers lequel il transférait, jamais le chemin ni la query string. Il indique pourquoi le bin s’est mis en pause, avec la dernière erreur, et que les requêtes sont toujours enregistrées mais qu’aucune n’est transférée : celles enregistrées entre-temps ne seront donc pas transférées plus tard. Il se termine en indiquant comment reprendre.
+L’e-mail, « Request Bins: forwarding was paused on one of your bins », nomme le bin par son libellé et son URL, ainsi que l’hôte vers lequel il transférait, jamais le chemin ni la query string. Il indique pourquoi le bin s’est mis en pause, avec la dernière erreur, et que le bin a vérifié lui-même votre serveur et que cela a échoué aussi. Il indique que les requêtes sont toujours enregistrées mais qu’aucune n’est transférée : celles enregistrées entre-temps ne seront donc pas transférées plus tard, pas plus que celles qui attendaient, sauf si vous reprenez avant leur prochaine tentative. Il se termine en indiquant comment reprendre.
 
 Le type d’événement du webhook est `bind.forwarding.paused`, et son corps est :
 
@@ -259,13 +265,56 @@ Le type d’événement du webhook est `bind.forwarding.paused`, et son corps es
 }
 ```
 
-`reason` vaut `failed_in_a_row` ou `failing_for_an_hour`, `failures` est le nombre d’envois consécutifs qui avaient échoué et `last_error` ce qui s’est mal passé lors du dernier d’entre eux. `forward_host` est l’hôte seul de l’URL de transfert : un avis ne porte jamais le chemin ni la query string de l’URL, qui peuvent contenir un secret.
+`reason` vaut `failed_in_a_row` ou `failing_for_an_hour`, et `failures` est le nombre d’envois consécutifs que la mise en pause a comptés, ce qui n’est pas le `failures` d’un événement [`bind.forwarding.failing`](#failing). `last_error` est ce qui s’est mal passé lors de la dernière tentative échouée, comptée ou non : ce peut donc être une réponse `4xx`, comme `HTTP 404`, qui ne fait pas partie des `failures`. `forward_host` est l’hôte seul de l’URL de transfert : un avis ne porte jamais le chemin ni la query string de l’URL, qui peuvent contenir un secret.
 
 Pour reprendre une fois votre serveur réparé, choisissez **Resume** sur la carte Forwarding, ou définissez de nouveau `forward_url` avec `PATCH /v1/bins/{id}`, à la même URL ou à une nouvelle. Le transfert reprend avec la prochaine requête que le bin enregistre, et **Send a test** montre si votre serveur répond.
 
+## Quand rien ne passe {#failing}
+
+Tous les transferts d’un bin peuvent échouer sans qu’il se mette jamais en pause : votre serveur refuse chacun par un `4xx`, ou fait échouer chacun tout en répondant encore à un `GET`, ou le pipeline du bin fait échouer chacun avant que rien ne soit envoyé. Le transfert continue : le bin continue d’enregistrer les requêtes et d’essayer de transférer chacune, mais une requête dont toutes les tentatives ont échoué n’est pas renvoyée. Le bin avertit donc l’espace de travail, et n’arrête rien.
+
+**Ce qui est compté**, ce sont les tentatives d’affilée où rien n’est passé, quelle qu’en soit la raison : une réponse `4xx` ou `5xx`, un timeout, une connexion ou un hôte qui échoue, une adresse à laquelle le bin n’envoie pas, un pipeline en échec, ou une requête qu’il n’a pas pu transmettre telle quelle. Seule une tentative qui échoue parce que la résolution de noms du bin lui-même est en panne n’est pas comptée. Une réponse `2xx` ou `3xx` arrête le décompte, tout comme définir ou effacer l’URL de transfert, ou modifier le pipeline. Une réponse à la vérification propre au bin, avant une mise en pause, ne l’arrête pas.
+
+**L’espace de travail en est averti** quand le décompte atteint les limites d’une mise en pause : 20 tentatives d’affilée, ou une heure pendant laquelle rien n’est passé. Il l’est une fois par décompte, et au plus une fois par jour pour chaque bin : aucun second avis n’arrive avant que quelque chose soit passé, ou que vous ayez modifié l’URL de transfert ou le pipeline du bin. L’avis part par e-mail au propriétaire de l’espace de travail sauf si vous choisissez une autre adresse, et par un webhook si vous en configurez un, tous deux sous **Notifications** dans votre console de compte. Aucun n’est envoyé tant qu’un bin est [en pause](#paused), car la pause a son propre avis, ni quand il ne transfère plus.
+
+L’e-mail, « Request Bins: nothing is getting through from one of your bins », nomme le bin par son libellé et son URL, ainsi que l’hôte vers lequel il transfère, jamais le chemin ni la query string. Il indique depuis quand rien ne passe et combien de tentatives d’affilée ont échoué, et, quand il peut le dire, pourquoi la dernière a échoué. Il indique que le transfert est toujours actif, et où regarder : la carte Forwarding du bin, qui montre le dernier échec, et **Send a test**, pour vérifier votre serveur une fois réparé. Il indique aussi que votre serveur fonctionne peut-être très bien si vous n’attendez pas ces requêtes, car toute personne qui a l’URL du bin peut lui en envoyer, et que **Stop forwarding** arrête le transfert si vous n’en avez plus besoin.
+
+Le type d’événement du webhook est `bind.forwarding.failing`, et son corps est :
+
+```json
+{
+  "type": "bind.forwarding.failing",
+  "workspace_id": "{{WORKSPACE_ID}}",
+  "data": {
+    "bin_id": "bin_3f9a1c7e5b2d8f4a6c0e9b17",
+    "label": "Quickstart",
+    "url": "https://nnbin.net/b/w4tz8hcv2qnd",
+    "forward_host": "api.example.com",
+    "failures": 20,
+    "failing_since": "2026-10-26T13:41:08.123456Z",
+    "last_failure": "refused",
+    "last_status": 404,
+    "last_failure_at": "2026-10-26T14:05:12.345678Z"
+  }
+}
+```
+
+`failures` est le nombre de tentatives d’affilée où rien n’est passé. Ce n’est pas le `failures` d’une mise en pause, qui ne compte que les envois qui comptent pour une mise en pause. `failing_since` est le moment où le décompte a commencé, et `last_failure_at` celui où la dernière tentative a échoué. `last_failure` dit pourquoi elle a échoué, et `last_status` est le statut renvoyé par votre serveur, ou `null` quand il n’a pas répondu. `forward_host` est l’hôte seul, et rien de ce qu’un expéditeur ou un pipeline a écrit ne figure dans l’événement.
+
+| `last_failure` | Ce qui s’est passé |
+| --- | --- |
+| `refused` | Votre serveur a répondu par un `4xx`. |
+| `server_error` | Votre serveur a répondu par un `5xx`. |
+| `no_answer` | Un timeout, une connexion qui a échoué, ou un hôte qui ne se résout pas. |
+| `address_refused` | Le bin n’envoie pas à l’adresse qu’a maintenant votre hôte. |
+| `pipeline_failed` | Le pipeline du bin a échoué, donc rien n’a été envoyé. |
+| `unsendable` | La requête n’a pas pu être transmise telle quelle. |
+
+`last_failure` vaut `null` quand le bin ne peut pas dire pourquoi. Traitez-le comme une chaîne ouverte et prévoyez un cas par défaut pour une valeur que vous ne connaissez pas.
+
 ## D’où viennent les transferts {#source-address}
 
-Les transferts et les envois de test atteignent votre serveur depuis `23.247.240.155`, en IPv4 : un serveur dont l’hôte n’a que des adresses IPv6 ne peut donc pas les recevoir. C’est l’adresse actuelle, et elle peut changer : cette page l’indiquera avant que ce soit le cas. Si votre serveur n’accepte que les requêtes d’adresses qu’il connaît, autorisez celle-ci.
+Les transferts et les envois de test atteignent votre serveur depuis `23.247.241.74`, en IPv4 : un serveur dont l’hôte n’a que des adresses IPv6 ne peut donc pas les recevoir. C’est l’adresse actuelle, et elle peut changer : cette page l’indiquera avant que ce soit le cas. Si votre serveur n’accepte que les requêtes d’adresses qu’il connaît, autorisez celle-ci.
 
 ## Ce que le transfert n’est pas {#not}
 

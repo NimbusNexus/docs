@@ -2,7 +2,7 @@
 title: "Référence Request Bins"
 description: "Chaque route de l’API Request Bins, ce qu’une URL de bin répond et enregistre, qui peut faire quoi et les limites de chaque plan."
 publishedAt: 2026-10-22
-updatedAt: 2026-11-03
+updatedAt: 2026-12-25
 kind: reference
 ---
 
@@ -150,7 +150,7 @@ Les listes sont paginées avec `limit` (de 1 à 200, 50 par défaut) et `offset`
 | `last_request_at` | L’heure d’arrivée de la dernière, ou `null`. |
 | `period_requests` | Les requêtes de ce mois comptées pour le bin, à comparer à `bin_request_ceiling` dans [`GET /v1/usage`](#plan). |
 | `forward_url` | L’URL vers laquelle le bin [transfère](#forwarding) chaque requête qu’il enregistre, ou `null` quand il ne transfère pas. |
-| `forward_paused_at`, `forward_paused_reason` | Le moment où le transfert s’est [mis en pause](/docs/product-bins/forwarding#paused) après des envois en échec, et pourquoi : `failed_in_a_row` ou `failing_for_an_hour`. `null` et vide tant qu’il n’est pas en pause. |
+| `forward_paused_at`, `forward_paused_reason` | Le moment où le transfert s’est [mis en pause](/docs/product-bins/forwarding#paused) après des envois en échec et une vérification de votre serveur qui a échoué aussi, et pourquoi : `failed_in_a_row` ou `failing_for_an_hour`. `null` et vide tant qu’il n’est pas en pause. |
 | `forward_last_error`, `forward_last_error_at` | Le dernier envoi en échec : ce qui s’est mal passé, comme `HTTP 503` ou un timeout, jamais ce que contenait la requête ; et quand. |
 | `forward_pipeline` | Le [pipeline](#pipeline) que chaque transfert exécute d’abord, ou `null`. Une étape de justificatif y désigne son secret par son identifiant. |
 | `forward_pipeline_version` | Change à chaque modification du pipeline, retrait compris ; `0` avant la première. Le `pipeline.version` d’un transfert indique la version qui s’est exécutée. |
@@ -264,9 +264,9 @@ Dans la console, **By path** au-dessus de la liste d’un bin montre les mêmes 
 
 ### Transfert {#forwarding}
 
-Un bin sur Starter, Pro ou Custom peut transférer chaque requête qu’il enregistre vers une URL https qui vous appartient. [Transfert](/docs/product-bins/forwarding) couvre ce qui est envoyé, les réessais, les limites et le moment où le transfert se met en pause ; cette section couvre l’API.
+Un bin sur Starter, Pro ou Custom peut transférer chaque requête qu’il enregistre vers une URL https qui vous appartient. [Transfert](/docs/product-bins/forwarding) couvre ce qui est envoyé, les réessais, les limites, le moment où le transfert se met en pause et celui où rien ne passe ; cette section couvre l’API.
 
-`PATCH /v1/bins/{id}` avec `forward_url` définit l’URL, et `null` ou `""` arrête le transfert. Définir de nouveau une URL, même identique, relance un bin dont le transfert s’est [mis en pause](/docs/product-bins/forwarding#paused), et fait repartir de zéro son décompte d’envois en échec. Sur Free, la réponse est `402` `not_entitled`, avec `details.feature` `forwarding`. Une URL vers laquelle un bin refuse de transférer donne un `422` `validation_error` dont l’entrée a le type `bins.forward_target`, le `loc` `["body", "forward_url"]` et un `params.reason` :
+`PATCH /v1/bins/{id}` avec `forward_url` définit l’URL, et `null` ou `""` arrête le transfert. Définir de nouveau une URL, même identique, relance un bin dont le transfert s’est [mis en pause](/docs/product-bins/forwarding#paused), et fait repartir de zéro ses décomptes d’envois en échec et de tentatives où rien n’est passé. Sur Free, la réponse est `402` `not_entitled`, avec `details.feature` `forwarding`. Une URL vers laquelle un bin refuse de transférer donne un `422` `validation_error` dont l’entrée a le type `bins.forward_target`, le `loc` `["body", "forward_url"]` et un `params.reason` :
 
 | `reason` | Pourquoi |
 | --- | --- |
@@ -279,11 +279,11 @@ Un bin sur Starter, Pro ou Custom peut transférer chaque requête qu’il enreg
 | `not_public` | Son hôte ne se résout pas, ou se résout en une adresse qui n’est pas publique, comme une adresse privée, de bouclage ou lien-local. |
 | `missing` | Un envoi de test vers un bin sans URL de transfert. |
 
-Traitez `reason`, `forward_paused_reason` et le `reason` d’un transfert comme des chaînes ouvertes, et prévoyez un cas par défaut pour une valeur que vous ne connaissez pas.
+Traitez `reason`, `forward_paused_reason`, le `reason` d’un transfert et le `last_failure` d’un événement `bind.forwarding.failing` comme des chaînes ouvertes, et prévoyez un cas par défaut pour une valeur que vous ne connaissez pas.
 
 Changer l’URL de transfert d’un bin dont le pipeline comporte une étape de justificatif exige **admin** : c’est cette URL qui décide où le secret est envoyé. Redéfinir la même URL, pour relancer le transfert, et l’effacer restent possibles avec **write**.
 
-Quand le transfert se met en pause, l’espace de travail en est averti une fois, par e-mail et par un webhook avec le type d’événement `bind.forwarding.paused` ; [Quand le transfert se met en pause](/docs/product-bins/forwarding#paused) montre le corps du webhook.
+Quand le transfert se met en pause, l’espace de travail en est averti une fois, par e-mail et par un webhook avec le type d’événement `bind.forwarding.paused` ; [Quand le transfert se met en pause](/docs/product-bins/forwarding#paused) montre le corps du webhook. Quand rien ne passe, il l’est au plus une fois par jour pour chaque bin, par e-mail et par un webhook avec le type d’événement `bind.forwarding.failing` ; [Quand rien ne passe](/docs/product-bins/forwarding#failing) montre ce corps.
 
 ### Tester une URL de transfert {#forward-test}
 
@@ -308,10 +308,10 @@ Le pipeline du bin s’exécute d’abord sur l’événement de test, comme sur
 | `id` | `fwd_` suivi de 24 caractères hexadécimaux. |
 | `state` | Où il en est, selon le tableau ci-dessous. |
 | `reason` | Pourquoi la requête n’a pas été transférée, quand `state` vaut `not_forwarded` ; vide sinon. |
-| `url` | Sa destination : l’URL de transfert telle qu’elle était à l’arrivée de la requête, à laquelle s’ajoutent le chemin et la query string de la requête. |
+| `url` | Sa destination : l’URL de transfert que le bin détient, à laquelle s’ajoutent le chemin et la query string de la requête. L’URL est fixée à l’arrivée de la requête, puis de nouveau à chaque tentative : elle indique donc où est allée la dernière tentative. |
 | `attempts`, `max_attempts` | Les tentatives faites jusqu’ici, et le maximum que le plan autorisait quand il a été mis en file d’attente. |
 | `next_attempt_at` | Le moment prévu pour la prochaine tentative, tant que `state` vaut `retrying` ; `null` sinon. |
-| `last_error` | Ce qui s’est mal passé lors de la dernière tentative, comme `HTTP 503`, un timeout ou `pipeline_failed: …`, ou pourquoi il attend, ou quelle étape l’a écarté ; vide une fois qu’il est envoyé. |
+| `last_error` | Ce qui s’est mal passé lors de la dernière tentative, comme `HTTP 503`, un timeout, `pipeline_failed: …` ou `unsendable: …` (un transfert que le bin n’a pas pu envoyer tel quel, qui échoue immédiatement et n’est pas réessayé), ou pourquoi il attend, ou quelle étape l’a écarté ; vide une fois qu’il est envoyé. |
 | `answer` | Ce que votre serveur a répondu lors de la dernière tentative, au même format que pour un [test](#forward-test). `null` quand cette tentative n’a reçu aucune réponse. Si la réponse reprenait un justificatif ajouté par le pipeline, celui-ci y apparaît sous la forme `[redacted]`. |
 | `duration_ms` | La durée de la dernière tentative ; `null` avant la première. |
 | `created_at` | Le moment où il a été mis en file d’attente. |

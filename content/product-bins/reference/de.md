@@ -2,7 +2,7 @@
 title: "Referenz für Request Bins"
 description: "Jede Route der Request-Bins-API, was eine Bin-URL antwortet und aufzeichnet, wer was darf und die Limits jedes Tarifs."
 publishedAt: 2026-10-22
-updatedAt: 2026-11-03
+updatedAt: 2026-12-25
 kind: reference
 ---
 
@@ -150,7 +150,7 @@ Listen werden mit `limit` (1 bis 200, Standard 50) und `offset` (0 bis 10.000) p
 | `last_request_at` | Wann der letzte ankam, oder `null`. |
 | `period_requests` | Die für den Bin gezählten Requests dieses Monats, gemessen an `bin_request_ceiling` in [`GET /v1/usage`](#plan). |
 | `forward_url` | Wohin der Bin jeden aufgezeichneten Request [weiterleitet](#forwarding), oder `null`, wenn er nicht weiterleitet. |
-| `forward_paused_at`, `forward_paused_reason` | Wann die Weiterleitung nach fehlgeschlagenen Sendeversuchen [pausierte](/docs/product-bins/forwarding#paused), und warum: `failed_in_a_row` oder `failing_for_an_hour`. `null` und leer, solange sie nicht pausiert ist. |
+| `forward_paused_at`, `forward_paused_reason` | Wann die Weiterleitung nach fehlgeschlagenen Sendeversuchen und einer Prüfung Ihres Servers, die ebenfalls fehlschlug, [pausierte](/docs/product-bins/forwarding#paused), und warum: `failed_in_a_row` oder `failing_for_an_hour`. `null` und leer, solange sie nicht pausiert ist. |
 | `forward_last_error`, `forward_last_error_at` | Der letzte fehlgeschlagene Sendeversuch: was schiefging, etwa `HTTP 503` oder ein Timeout, nie, was der Request enthielt; und wann. |
 | `forward_pipeline` | Die [Pipeline](#pipeline), die jede Weiterleitung zuerst durchläuft, oder `null`. Ein Credential-Schritt darin verweist über die ID auf sein Secret. |
 | `forward_pipeline_version` | Zählt bei jeder Änderung der Pipeline weiter, auch wenn sie entfernt wird; `0` vor der ersten Änderung. `pipeline.version` einer Weiterleitung ist die Version, die gelaufen ist. |
@@ -264,9 +264,9 @@ In der Konsole zeigt **By path** über der Liste eines Bins dieselben Gruppen, a
 
 ### Weiterleitung {#forwarding}
 
-Ein Bin in Starter, Pro oder Custom kann jeden Request, den er aufzeichnet, an eine Ihrer https-URLs weiterleiten. [Weiterleitung](/docs/product-bins/forwarding) behandelt, was gesendet wird, die Retries, die Limits und wann die Weiterleitung pausiert; dieser Abschnitt behandelt die API.
+Ein Bin in Starter, Pro oder Custom kann jeden Request, den er aufzeichnet, an eine Ihrer https-URLs weiterleiten. [Weiterleitung](/docs/product-bins/forwarding) behandelt, was gesendet wird, die Retries, die Limits, wann die Weiterleitung pausiert und wann nichts durchkommt; dieser Abschnitt behandelt die API.
 
-`PATCH /v1/bins/{id}` mit `forward_url` legt die URL fest, und `null` oder `""` beendet die Weiterleitung. Wenn Sie eine URL erneut festlegen, auch dieselbe, wird die [pausierte](/docs/product-bins/forwarding#paused) Weiterleitung eines Bins fortgesetzt, und die Zählung seiner fehlgeschlagenen Sendeversuche beginnt von vorn. In Free lautet die Antwort `402` `not_entitled`, mit `details.feature` `forwarding`. Eine URL, an die ein Bin nicht weiterleitet, ergibt ein `422` `validation_error`, dessen Eintrag den Typ `bins.forward_target`, den `loc` `["body", "forward_url"]` und einen `params.reason` hat:
+`PATCH /v1/bins/{id}` mit `forward_url` legt die URL fest, und `null` oder `""` beendet die Weiterleitung. Wenn Sie eine URL erneut festlegen, auch dieselbe, wird die [pausierte](/docs/product-bins/forwarding#paused) Weiterleitung eines Bins fortgesetzt, und die Zählungen seiner fehlgeschlagenen Sendeversuche und der Versuche, bei denen nichts durchkam, beginnen von vorn. In Free lautet die Antwort `402` `not_entitled`, mit `details.feature` `forwarding`. Eine URL, an die ein Bin nicht weiterleitet, ergibt ein `422` `validation_error`, dessen Eintrag den Typ `bins.forward_target`, den `loc` `["body", "forward_url"]` und einen `params.reason` hat:
 
 | `reason` | Grund |
 | --- | --- |
@@ -279,11 +279,11 @@ Ein Bin in Starter, Pro oder Custom kann jeden Request, den er aufzeichnet, an e
 | `not_public` | Der Host löst nicht auf, oder er löst auf eine Adresse auf, die nicht öffentlich ist, etwa eine private, eine Loopback- oder eine Link-Local-Adresse. |
 | `missing` | Ein Test für einen Bin ohne Weiterleitungs-URL. |
 
-Behandeln Sie `reason`, `forward_paused_reason` und den `reason` einer Weiterleitung als offene Strings und sehen Sie einen Standardfall für Werte vor, die Sie nicht kennen.
+Behandeln Sie `reason`, `forward_paused_reason`, den `reason` einer Weiterleitung und das `last_failure` eines Events `bind.forwarding.failing` als offene Strings und sehen Sie einen Standardfall für Werte vor, die Sie nicht kennen.
 
 Die Weiterleitungs-URL eines Bins zu ändern, dessen Pipeline einen Credential-Schritt hat, erfordert **admin**: Die URL entscheidet, wohin das Secret gesendet wird. Dieselbe URL erneut festzulegen, um die Weiterleitung fortzusetzen, und die URL zu entfernen, bleibt mit **write** möglich.
 
-Wenn die Weiterleitung pausiert, wird der Workspace einmal benachrichtigt, per E-Mail und über einen Webhook mit dem Event-Typ `bind.forwarding.paused`; [Wenn die Weiterleitung pausiert](/docs/product-bins/forwarding#paused) zeigt den Body des Webhooks.
+Wenn die Weiterleitung pausiert, wird der Workspace einmal benachrichtigt, per E-Mail und über einen Webhook mit dem Event-Typ `bind.forwarding.paused`; [Wenn die Weiterleitung pausiert](/docs/product-bins/forwarding#paused) zeigt den Body des Webhooks. Wenn nichts durchkommt, wird er höchstens einmal am Tag für jeden Bin benachrichtigt, per E-Mail und über einen Webhook mit dem Event-Typ `bind.forwarding.failing`; [Wenn nichts durchkommt](/docs/product-bins/forwarding#failing) zeigt diesen Body.
 
 ### Weiterleitungs-URL testen {#forward-test}
 
@@ -308,10 +308,10 @@ Die Pipeline des Bins wird zuerst auf das Test-Event angewendet, wie bei jeder W
 | `id` | `fwd_` und 24 Hexadezimalzeichen. |
 | `state` | Der Stand der Weiterleitung, aus der Tabelle unten. |
 | `reason` | Warum der Request nicht weitergeleitet wurde, wenn `state` `not_forwarded` ist; sonst leer. |
-| `url` | Wohin sie geht: die Weiterleitungs-URL, wie sie beim Eintreffen des Requests lautete, ergänzt um Pfad und Query des Requests. |
+| `url` | Wohin sie geht: die Weiterleitungs-URL, die der Bin hat, ergänzt um Pfad und Query des Requests. Die `url` wird beim Eintreffen des Requests und bei jedem Versuch neu gesetzt und zeigt daher, wohin der letzte Versuch ging. |
 | `attempts`, `max_attempts` | Die bisherigen Versuche und die Höchstzahl, die der Tarif erlaubte, als sie eingereiht wurde. |
 | `next_attempt_at` | Wann der nächste Versuch fällig ist, solange `state` `retrying` ist; sonst `null`. |
-| `last_error` | Was beim letzten Versuch schiefging, etwa `HTTP 503`, ein Timeout oder `pipeline_failed: …`, oder warum sie wartet oder welcher Schritt sie übersprungen hat; leer, sobald sie gesendet ist. |
+| `last_error` | Was beim letzten Versuch schiefging, etwa `HTTP 503`, ein Timeout, `pipeline_failed: …` oder `unsendable: …` (eine Weiterleitung, die der Bin so, wie sie war, nicht weitersenden konnte, die sofort fehlschlägt und nicht wiederholt wird), oder warum sie wartet oder welcher Schritt sie übersprungen hat; leer, sobald sie gesendet ist. |
 | `answer` | Was Ihr Server beim letzten Versuch geantwortet hat, aufgebaut wie bei einem [Test](#forward-test). `null`, wenn dieser Versuch keine Antwort erhielt. Gab die Antwort ein Credential zurück, das die Pipeline hinzugefügt hat, steht dort `[redacted]`. |
 | `duration_ms` | Wie lange der letzte Versuch gedauert hat; vor dem ersten `null`. |
 | `created_at` | Wann sie eingereiht wurde. |

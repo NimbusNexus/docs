@@ -2,7 +2,7 @@
 title: Request Bins reference
 description: Every route of the Request Bins API, what a bin URL answers and records, who may do what, and each plan's limits.
 publishedAt: 2026-10-22
-updatedAt: 2026-11-03
+updatedAt: 2026-12-25
 kind: reference
 ---
 
@@ -150,7 +150,7 @@ Lists are paged with `limit` (1 to 200, default 50) and `offset` (0 to 10,000). 
 | `last_request_at` | When the last one arrived, or `null`. |
 | `period_requests` | This month's requests counted for the bin, against `bin_request_ceiling` in [`GET /v1/usage`](#plan). |
 | `forward_url` | Where the bin [forwards](#forwarding) each request it records, or `null` when it doesn't. |
-| `forward_paused_at`, `forward_paused_reason` | When forwarding [paused](/docs/product-bins/forwarding#paused) after failed sends, and why: `failed_in_a_row` or `failing_for_an_hour`. `null` and empty while it isn't paused. |
+| `forward_paused_at`, `forward_paused_reason` | When forwarding [paused](/docs/product-bins/forwarding#paused) after failed sends and a check of your server that failed too, and why: `failed_in_a_row` or `failing_for_an_hour`. `null` and empty while it isn't paused. |
 | `forward_last_error`, `forward_last_error_at` | The last send that failed: what went wrong, such as `HTTP 503` or a timeout, never what the request held; and when. |
 | `forward_pipeline` | The [pipeline](#pipeline) every forward runs first, or `null`. A credential step in it names its secret by id. |
 | `forward_pipeline_version` | Moves at every change to the pipeline, its removal included; `0` before the first. A forward's `pipeline.version` is the one that ran. |
@@ -264,9 +264,9 @@ In the console, **By path** above a bin's list shows the same groups, refreshed 
 
 ### Forwarding {#forwarding}
 
-A bin on Starter, Pro or Custom can send each request it records on to one https URL of yours. [Forwarding](/docs/product-bins/forwarding) covers what is sent, the retries, the limits and when forwarding pauses; this section covers the API.
+A bin on Starter, Pro or Custom can send each request it records on to one https URL of yours. [Forwarding](/docs/product-bins/forwarding) covers what is sent, the retries, the limits, when forwarding pauses and when nothing gets through; this section covers the API.
 
-`PATCH /v1/bins/{id}` with `forward_url` sets the URL, and `null` or `""` stops forwarding. Setting a URL again, even the same one, resumes a bin whose forwarding [paused](/docs/product-bins/forwarding#paused), and starts its count of failed sends again. On Free the answer is `402` `not_entitled`, with `details.feature` `forwarding`. A URL a bin won't forward to is a `422` `validation_error` whose entry has the type `bins.forward_target`, the `loc` `["body", "forward_url"]`, and a `params.reason`:
+`PATCH /v1/bins/{id}` with `forward_url` sets the URL, and `null` or `""` stops forwarding. Setting a URL again, even the same one, resumes a bin whose forwarding [paused](/docs/product-bins/forwarding#paused), and starts its counts of failed sends, and of attempts that got nothing through, again. On Free the answer is `402` `not_entitled`, with `details.feature` `forwarding`. A URL a bin won't forward to is a `422` `validation_error` whose entry has the type `bins.forward_target`, the `loc` `["body", "forward_url"]`, and a `params.reason`:
 
 | `reason` | Why |
 | --- | --- |
@@ -279,11 +279,11 @@ A bin on Starter, Pro or Custom can send each request it records on to one https
 | `not_public` | Its host doesn't resolve, or resolves to an address that isn't public, such as a private, loopback or link-local one. |
 | `missing` | A test send to a bin with no forward URL. |
 
-Treat `reason`, `forward_paused_reason` and a forward's `reason` as open strings, and keep a default for a value you don't know.
+Treat `reason`, `forward_paused_reason`, a forward's `reason` and the `last_failure` of a `bind.forwarding.failing` event as open strings, and keep a default for a value you don't know.
 
 Moving the forward URL of a bin whose pipeline has a credential step takes **admin**: it decides where the secret is sent. Setting the same URL again, to resume, and clearing it stay open to **write**.
 
-When forwarding pauses, the workspace is told once, by email and by a webhook with the event type `bind.forwarding.paused`; [When forwarding pauses](/docs/product-bins/forwarding#paused) shows the webhook's body.
+When forwarding pauses, the workspace is told once, by email and by a webhook with the event type `bind.forwarding.paused`; [When forwarding pauses](/docs/product-bins/forwarding#paused) shows the webhook's body. When nothing gets through, it is told at most once a day for each bin, by email and by a webhook with the event type `bind.forwarding.failing`; [When nothing gets through](/docs/product-bins/forwarding#failing) shows that body.
 
 ### Test a forward URL {#forward-test}
 
@@ -308,10 +308,10 @@ The bin's pipeline runs on the test event first, as on every forward, so a test 
 | `id` | `fwd_` and 24 hex characters. |
 | `state` | Where it stands, from the table below. |
 | `reason` | Why it wasn't forwarded, when `state` is `not_forwarded`; empty otherwise. |
-| `url` | Where it goes: the forward URL as it was when the request arrived, with the request's path and query added. |
+| `url` | Where it goes: the forward URL the bin holds, with the request's path and query added. The `url` is set when the request arrives and again at every attempt, so it shows where the last attempt went. |
 | `attempts`, `max_attempts` | The attempts made so far, and the most the plan allowed when it was queued. |
 | `next_attempt_at` | When the next attempt is due, while `state` is `retrying`; otherwise `null`. |
-| `last_error` | What went wrong on the last attempt, such as `HTTP 503`, a timeout or `pipeline_failed: …`, or why it is waiting, or which step skipped it; empty once it is sent. |
+| `last_error` | What went wrong on the last attempt, such as `HTTP 503`, a timeout, `pipeline_failed: …` or `unsendable: …` (a forward the bin couldn't send on as it was, which fails at once and isn't tried again), or why it is waiting, or which step skipped it; empty once it is sent. |
 | `answer` | What your server answered on the last attempt, shaped as in a [test](#forward-test). `null` when that attempt got no answer. If the answer echoed a credential the pipeline added, it reads `[redacted]` there. |
 | `duration_ms` | How long the last attempt took; `null` before the first. |
 | `created_at` | When it was queued. |

@@ -2,7 +2,7 @@
 title: "Referência de Request Bins"
 description: "Todas as rotas da API de Request Bins, o que a URL de um bin responde e registra, quem pode fazer o quê e os limites de cada plano."
 publishedAt: 2026-10-22
-updatedAt: 2026-11-03
+updatedAt: 2026-12-25
 kind: reference
 ---
 
@@ -150,7 +150,7 @@ As listas são paginadas com `limit` (de 1 a 200, padrão 50) e `offset` (de 0 a
 | `last_request_at` | Quando a última chegou, ou `null`. |
 | `period_requests` | As requisições deste mês contadas para o bin, em relação ao `bin_request_ceiling` de [`GET /v1/usage`](#plan). |
 | `forward_url` | Para onde o bin [encaminha](#forwarding) cada requisição que registra, ou `null` quando ele não encaminha. |
-| `forward_paused_at`, `forward_paused_reason` | Quando o encaminhamento foi [pausado](/docs/product-bins/forwarding#paused) depois de envios que falharam, e por quê: `failed_in_a_row` ou `failing_for_an_hour`. `null` e vazio enquanto ele não está pausado. |
+| `forward_paused_at`, `forward_paused_reason` | Quando o encaminhamento foi [pausado](/docs/product-bins/forwarding#paused) depois de envios que falharam e de uma verificação do seu servidor que também falhou, e por quê: `failed_in_a_row` ou `failing_for_an_hour`. `null` e vazio enquanto ele não está pausado. |
 | `forward_last_error`, `forward_last_error_at` | O último envio que falhou: o que deu errado, como `HTTP 503` ou um timeout, nunca o que a requisição continha; e quando. |
 | `forward_pipeline` | O [pipeline](#pipeline) que todo encaminhamento executa primeiro, ou `null`. Uma etapa de credencial dentro dele referencia o segredo pelo id. |
 | `forward_pipeline_version` | Muda a cada alteração do pipeline, inclusive a remoção dele; `0` antes da primeira. O `pipeline.version` de um encaminhamento é a versão que rodou. |
@@ -264,9 +264,9 @@ No console, **By path**, acima da lista de um bin, mostra os mesmos grupos, atua
 
 ### Encaminhamento {#forwarding}
 
-Um bin no Starter, no Pro ou no Custom pode repassar cada requisição que registra para uma URL https sua. [Encaminhamento](/docs/product-bins/forwarding) cobre o que é enviado, as retentativas, os limites e quando o encaminhamento é pausado; esta seção cobre a API.
+Um bin no Starter, no Pro ou no Custom pode repassar cada requisição que registra para uma URL https sua. [Encaminhamento](/docs/product-bins/forwarding) cobre o que é enviado, as retentativas, os limites, quando o encaminhamento é pausado e quando nada passa; esta seção cobre a API.
 
-`PATCH /v1/bins/{id}` com `forward_url` define a URL, e `null` ou `""` interrompe o encaminhamento. Definir uma URL de novo, mesmo que seja a mesma, retoma um bin cujo encaminhamento foi [pausado](/docs/product-bins/forwarding#paused) e reinicia a contagem de envios que falharam. No Free, a resposta é `402` `not_entitled`, com `details.feature` `forwarding`. Uma URL para a qual um bin não encaminha é um `422` `validation_error` cuja entrada tem o tipo `bins.forward_target`, o `loc` `["body", "forward_url"]` e um `params.reason`:
+`PATCH /v1/bins/{id}` com `forward_url` define a URL, e `null` ou `""` interrompe o encaminhamento. Definir uma URL de novo, mesmo que seja a mesma, retoma um bin cujo encaminhamento foi [pausado](/docs/product-bins/forwarding#paused) e reinicia as contagens de envios que falharam e de tentativas em que nada passou. No Free, a resposta é `402` `not_entitled`, com `details.feature` `forwarding`. Uma URL para a qual um bin não encaminha é um `422` `validation_error` cuja entrada tem o tipo `bins.forward_target`, o `loc` `["body", "forward_url"]` e um `params.reason`:
 
 | `reason` | Por quê |
 | --- | --- |
@@ -279,11 +279,11 @@ Um bin no Starter, no Pro ou no Custom pode repassar cada requisição que regis
 | `not_public` | O host dela não resolve, ou resolve para um endereço que não é público, como um endereço privado, de loopback ou link-local. |
 | `missing` | Um envio de teste para um bin sem URL de encaminhamento. |
 
-Trate `reason`, `forward_paused_reason` e o `reason` de um encaminhamento como strings abertas e mantenha um caso padrão para um valor que você não conhece.
+Trate `reason`, `forward_paused_reason`, o `reason` de um encaminhamento e o `last_failure` de um evento `bind.forwarding.failing` como strings abertas e mantenha um caso padrão para um valor que você não conhece.
 
 Mudar a URL de encaminhamento de um bin cujo pipeline tem uma etapa de credencial exige **admin**: é ela que decide para onde o segredo é enviado. Definir a mesma URL de novo, para retomar, e removê-la continuam exigindo apenas **write**.
 
-Quando o encaminhamento é pausado, o workspace é avisado uma vez, por e-mail e por um webhook com o tipo de evento `bind.forwarding.paused`; [Quando o encaminhamento é pausado](/docs/product-bins/forwarding#paused) mostra o corpo do webhook.
+Quando o encaminhamento é pausado, o workspace é avisado uma vez, por e-mail e por um webhook com o tipo de evento `bind.forwarding.paused`; [Quando o encaminhamento é pausado](/docs/product-bins/forwarding#paused) mostra o corpo do webhook. Quando nada passa, ele é avisado no máximo uma vez por dia para cada bin, por e-mail e por um webhook com o tipo de evento `bind.forwarding.failing`; [Quando nada passa](/docs/product-bins/forwarding#failing) mostra esse corpo.
 
 ### Testar uma URL de encaminhamento {#forward-test}
 
@@ -308,10 +308,10 @@ O pipeline do bin roda primeiro sobre o evento de teste, como em todo encaminham
 | `id` | `fwd_` e 24 caracteres hexadecimais. |
 | `state` | A situação dele, conforme a tabela abaixo. |
 | `reason` | Por que a requisição não foi encaminhada, quando `state` é `not_forwarded`; vazio nos outros casos. |
-| `url` | Para onde ele vai: a URL de encaminhamento como era quando a requisição chegou, com o caminho e a query da requisição acrescentados. |
+| `url` | Para onde ele vai: a URL de encaminhamento que o bin tem, com o caminho e a query da requisição acrescentados. A `url` é definida quando a requisição chega e de novo a cada tentativa, então mostra para onde foi a última tentativa. |
 | `attempts`, `max_attempts` | As tentativas feitas até agora, e o máximo que o plano permitia quando ele entrou na fila. |
 | `next_attempt_at` | Quando a próxima tentativa está prevista, enquanto `state` é `retrying`; nos outros casos, `null`. |
-| `last_error` | O que deu errado na última tentativa, como `HTTP 503`, um timeout ou `pipeline_failed: …`, ou então por que ele está esperando ou qual etapa o pulou; vazio depois que ele é enviado. |
+| `last_error` | O que deu errado na última tentativa, como `HTTP 503`, um timeout, `pipeline_failed: …` ou `unsendable: …` (um encaminhamento que o bin não conseguiu enviar como estava, que falha na hora e não é tentado de novo), ou então por que ele está esperando ou qual etapa o pulou; vazio depois que ele é enviado. |
 | `answer` | O que o seu servidor respondeu na última tentativa, no mesmo formato de um [teste](#forward-test). `null` quando essa tentativa não teve resposta. Se a resposta devolveu uma credencial que o pipeline acrescentou, ela aparece ali como `[redacted]`. |
 | `duration_ms` | Quanto tempo a última tentativa levou; `null` antes da primeira. |
 | `created_at` | Quando ele entrou na fila. |

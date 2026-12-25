@@ -2,7 +2,7 @@
 title: Forwarding
 description: A bin can send each request it records on to your own server and keep what your server answered — what is sent, a pipeline that adds your server's credential or reshapes the request, the retries, the limits, and the address forwards come from.
 publishedAt: 2026-10-26
-updatedAt: 2026-11-03
+updatedAt: 2026-12-25
 kind: concept
 ---
 
@@ -161,7 +161,7 @@ The answer is the bin. It carries `forward_pipeline`, `forward_pipeline_version`
 | --- | --- |
 | Runs | Sent as usual, with the pipeline's headers, then ours. |
 | Skips the request with a filter | Not forwarded, with the reason `filtered`. It isn't tried again and doesn't count toward a [pause](#paused). |
-| Fails, such as a body step on a body that isn't JSON, or a secret that is gone | Failed at once. `last_error` is `pipeline_failed: step <index>: <reason>: …`, the step counted from 0 as in `steps`. It counts toward a pause, as a failed send does. |
+| Fails, such as a body step on a body that isn't JSON, or a secret that is gone | Failed at once. `last_error` is `pipeline_failed: step <index>: <reason>: …`, the step counted from 0 as in `steps`. It doesn't count toward a [pause](#paused) and doesn't start the counts again: nothing was sent, so it says nothing about your server. It does count as an attempt that [got nothing through](#failing). |
 
 Every attempt runs the pipeline as the bin holds it then, and opens its secrets again, so a replaced secret goes out from the next attempt on. A request's forwards show the version that ran, the step that skipped or failed it, whether the body was rewritten, and the headers sent, the credential masked.
 
@@ -174,13 +174,13 @@ An attempt times out when your server takes more than 10 seconds to accept the c
 | The attempt ended with | What happens |
 | --- | --- |
 | A `2xx` or `3xx` answer | Sent. A redirect isn't followed. |
-| A connection error, a timeout, `408`, `429` or a `5xx` | Tried again, until the plan's attempts are used up. |
-| Any other `4xx` | Failed at once: sending the same request again won't change a `400` or a `404`. |
+| A connection error, a timeout, `408`, `429` or a `5xx` | Tried again, until the plan's attempts are used up. A `408` or a `429` doesn't count toward a [pause](#paused). |
+| Any other `4xx` | Failed at once: sending the same request again won't change a `400` or a `404`. It doesn't count toward a [pause](#paused). |
 | A forward URL that no longer passes [the checks](#target) | Failed at once. |
 
 A failed attempt is tried again 30 seconds later, then 2 minutes, 10 minutes and 30 minutes after each attempt that follows, until the plan's attempts are used up: 3 on Starter, so the last comes about two and a half minutes after the first, and 5 on Pro and Custom, about 43 minutes after. When a `408`, `429` or `5xx` answer carries `Retry-After` asking for a longer wait, the bin waits that long instead, up to an hour.
 
-Before every attempt, the bin checks again that it may send. A forward is dropped, as not forwarded, once the bin has been deleted or suspended, forwarding has been stopped or [paused](#paused), the workspace has been suspended, or the plan no longer includes forwarding. A forward goes to the URL that was set when its request arrived, so changing the URL doesn't move forwards that are already waiting.
+Before every attempt, the bin checks again that it may send. A forward is dropped, as not forwarded, once the bin has been deleted or suspended, forwarding has been stopped or [paused](#paused), the workspace has been suspended, or the plan no longer includes forwarding. Each attempt goes to the URL the bin holds then, so a forward that is waiting when you change the URL goes to the new one from its next attempt. If the pipeline's query credential takes the URL past 8,192 characters, the forward fails at once and isn't tried again, and its `last_error` starts with `unsendable:`. To avoid that, put the API key in a header, not in the query string.
 
 Only requests that arrive while a bin forwards are sent: turning forwarding on sends nothing the bin recorded before. Every request is forwarded on its own, so a request sent twice is recorded twice and forwarded twice. Requests aren't kept in order: one that is retried can reach your server after one that arrived later.
 
@@ -232,13 +232,19 @@ The [reference](/docs/product-bins/reference#forwards) has every field, state an
 
 ## When forwarding pauses {#paused}
 
-When your server keeps failing, the bin stops sending to it: forwarding pauses after 20 failed attempts in a row, or after an hour in which every attempt failed. One attempt that succeeds starts both counts again.
+When your server keeps failing, the bin stops sending to it: after 20 failed attempts in a row, or after an hour in which every attempt failed, it asks your server itself, and forwarding pauses only if that fails too. One attempt that succeeds starts both counts again.
 
-While forwarding is paused, the bin keeps recording but sends nothing: each request that arrives, and each forward that was waiting, is marked not forwarded, with the reason `paused`, and none of them is sent later. The bin shows when and why it paused: **Paused** on its Forwarding card, and `forward_paused_at` and `forward_paused_reason` (`failed_in_a_row` or `failing_for_an_hour`) in the API.
+**What counts.** A failed attempt is a `5xx` answer, a timeout, a connection that fails, or a forward URL that no longer passes [the checks](#target), a host that doesn't resolve included. **What doesn't:** any `4xx` answer, `408` and `429` included, since your server answered and refused what it was sent; a failed pipeline, and a request the bin couldn't send on as it was, since nothing was sent; and an attempt that fails because the bin's own name lookup is down. None of them adds to the counts, and none starts them again.
+
+**Before it pauses, the bin asks your server.** It sends up to two requests that no sender wrote, one after the other, and stops at the first that your server answers with anything below `500`: a plain `GET` to the forward URL as you set it, without a request's path or query, with no body and no credential; and, if that fails, the [test event](#test) through the bin's pipeline, as **Send a test** sends it. An answer below `500`, a `404` or `405` included, means your server is up: the bin doesn't pause, and both counts start again. It pauses only if both fail. If the pipeline drops the event or fails on it, no event is sent, and the `GET` decides alone. The bin doesn't keep what your server answers to these two. So a server that answers the `GET` isn't paused, even if it fails every forward: [the bin tells you](#failing) instead.
+
+**Both requests can show in your server's logs** although nobody pressed **Send a test**. They carry the test's headers, `User-Agent: NimbusNexus-Request-Bins (forward test)` and `X-Request-Bins-Request: test`, so you can tell them from a forward. A server that acts on a `GET`, as some deploy hooks do, acts on this one too.
+
+While forwarding is paused, the bin keeps recording but sends nothing: each request that arrives, and each forward that was waiting when its next attempt comes, is marked not forwarded, with the reason `paused`, and none of them is sent later. A forward that is still waiting when you resume goes out at its next attempt. The bin shows when and why it paused: **Paused** on its Forwarding card, and `forward_paused_at` and `forward_paused_reason` (`failed_in_a_row` or `failing_for_an_hour`) in the API.
 
 **The workspace is told**, once for each pause, the way it is told about its month's requests: by email, which goes to the workspace owner unless you choose another address, and by a webhook if you set one up. Both are under **Notifications** in your account console. Resuming sends nothing.
 
-The email, "Request Bins: forwarding was paused on one of your bins", names the bin by its label and URL, and the host it forwarded to, never the path or query. It says why the bin paused, with the last error, and that requests are still recorded but none is forwarded, so the ones recorded meanwhile won't be forwarded later. It ends with how to resume.
+The email, "Request Bins: forwarding was paused on one of your bins", names the bin by its label and URL, and the host it forwarded to, never the path or query. It says why the bin paused, with the last error, and that the bin checked your server itself and that failed too. It says that requests are still recorded but none is forwarded, so the ones recorded meanwhile won't be forwarded later, nor the ones that were waiting, unless you resume before their next attempt. It ends with how to resume.
 
 The webhook's event type is `bind.forwarding.paused`, and its body is:
 
@@ -259,13 +265,56 @@ The webhook's event type is `bind.forwarding.paused`, and its body is:
 }
 ```
 
-`reason` is `failed_in_a_row` or `failing_for_an_hour`, `failures` is how many sends in a row had failed, and `last_error` is what went wrong with the last of them. `forward_host` is the forward URL's host alone: a notice never carries the URL's path or query, which can hold a secret.
+`reason` is `failed_in_a_row` or `failing_for_an_hour`, and `failures` is how many sends in a row the pause counted, which isn't the `failures` of a [`bind.forwarding.failing`](#failing) event. `last_error` is what went wrong with the last attempt that failed, counted or not, so it can be a `4xx` answer such as `HTTP 404`, which isn't among the `failures`. `forward_host` is the forward URL's host alone: a notice never carries the URL's path or query, which can hold a secret.
 
 To resume once your server is fixed, choose **Resume** on the Forwarding card, or set `forward_url` again with `PATCH /v1/bins/{id}`, to the same URL or a new one. Forwarding starts again with the next request the bin records, and **Send a test** shows whether your server answers.
 
+## When nothing gets through {#failing}
+
+Every forward of a bin can fail without the bin ever pausing: your server refuses each one with a `4xx`, or fails each one while it still answers a `GET`, or the bin's pipeline fails each one before anything is sent. Forwarding goes on: the bin keeps recording requests and trying to forward each one, but a request whose attempts have all failed isn't sent again. So the bin tells the workspace, and stops nothing.
+
+**What it counts** is attempts in a row that got nothing through, whatever the reason: a `4xx` or a `5xx` answer, a timeout, a connection or a host that fails, an address the bin won't send to, a failed pipeline, or a request it couldn't send on as it was. Only an attempt that fails because the bin's own name lookup is down isn't counted. A `2xx` or `3xx` answer ends the count, and so does setting or clearing the forward URL, or changing the pipeline. An answer to the bin's own check, before a pause, doesn't.
+
+**The workspace is told** when the count reaches the limits of a pause: 20 attempts in a row, or an hour in which nothing got through. It is told once for each count, and at most once a day for each bin: no second notice comes until something has got through, or you have changed the bin's forward URL or pipeline. The notice goes by email to the workspace owner unless you choose another address, and by a webhook if you set one up, both under **Notifications** in your account console. None is sent while a bin is [paused](#paused), which has its own notice, or when it no longer forwards.
+
+The email, "Request Bins: nothing is getting through from one of your bins", names the bin by its label and URL, and the host it forwards to, never the path or query. It says since when nothing has got through and how many attempts in a row failed, and, when it can say, why the last one failed. It says that forwarding is still on, and where to look: the bin's Forwarding card, which shows the last failure, and **Send a test**, to check your server once you have fixed it. It also says that your server may be fine if you don't expect these requests, because anyone who has the bin's URL can send to it, and that **Stop forwarding** turns forwarding off if you no longer need it.
+
+The webhook's event type is `bind.forwarding.failing`, and its body is:
+
+```json
+{
+  "type": "bind.forwarding.failing",
+  "workspace_id": "{{WORKSPACE_ID}}",
+  "data": {
+    "bin_id": "bin_3f9a1c7e5b2d8f4a6c0e9b17",
+    "label": "Quickstart",
+    "url": "https://nnbin.net/b/w4tz8hcv2qnd",
+    "forward_host": "api.example.com",
+    "failures": 20,
+    "failing_since": "2026-10-26T13:41:08.123456Z",
+    "last_failure": "refused",
+    "last_status": 404,
+    "last_failure_at": "2026-10-26T14:05:12.345678Z"
+  }
+}
+```
+
+`failures` is how many attempts in a row got nothing through. It isn't the `failures` of a pause, which counts only the sends that count toward one. `failing_since` is when the count began, and `last_failure_at` is when the last attempt failed. `last_failure` says why it failed, and `last_status` is the status your server answered, or `null` when it didn't answer. `forward_host` is the host alone, and nothing a sender or a pipeline wrote is in the event.
+
+| `last_failure` | What happened |
+| --- | --- |
+| `refused` | Your server answered with a `4xx`. |
+| `server_error` | Your server answered with a `5xx`. |
+| `no_answer` | A timeout, a connection that failed, or a host that doesn't resolve. |
+| `address_refused` | The bin doesn't send to the address your host has now. |
+| `pipeline_failed` | The bin's pipeline failed, so nothing was sent. |
+| `unsendable` | The request couldn't be sent on as it was. |
+
+`last_failure` is `null` when the bin can't say why. Treat it as an open string, and keep a default for a value you don't know.
+
 ## Where forwards come from {#source-address}
 
-Forwards and test sends reach your server from `23.247.240.155`, over IPv4, so a server whose host has only IPv6 addresses can't receive them. That is the address today, and it may change: this page will say so before it does. If your server only accepts requests from addresses it knows, allow this one.
+Forwards and test sends reach your server from `23.247.241.74`, over IPv4, so a server whose host has only IPv6 addresses can't receive them. That is the address today, and it may change: this page will say so before it does. If your server only accepts requests from addresses it knows, allow this one.
 
 ## What forwarding isn't {#not}
 

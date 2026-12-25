@@ -2,7 +2,7 @@
 title: "Encaminhamento"
 description: "Um bin pode repassar cada requisição que registra para o seu próprio servidor e guardar o que o seu servidor respondeu — o que é enviado, um pipeline que acrescenta a credencial do seu servidor ou remodela a requisição, as retentativas, os limites e o endereço de onde vêm os encaminhamentos."
 publishedAt: 2026-10-26
-updatedAt: 2026-11-03
+updatedAt: 2026-12-25
 kind: concept
 ---
 
@@ -161,7 +161,7 @@ A resposta é o bin. Ele traz `forward_pipeline`, `forward_pipeline_version`, qu
 | --- | --- |
 | Roda | Enviado normalmente, com os headers do pipeline e depois os nossos. |
 | Pula a requisição com um filtro | Não encaminhado, com o motivo `filtered`. Não é tentado de novo e não conta para uma [pausa](#paused). |
-| Falha, como quando uma etapa que lê o corpo recebe um corpo que não é JSON, ou quando um segredo não existe mais | Falha na hora. `last_error` é `pipeline_failed: step <index>: <reason>: …`, com a etapa contada a partir de 0, como em `steps`. Conta para uma pausa, como um envio que falhou. |
+| Falha, como quando uma etapa que lê o corpo recebe um corpo que não é JSON, ou quando um segredo não existe mais | Falha na hora. `last_error` é `pipeline_failed: step <index>: <reason>: …`, com a etapa contada a partir de 0, como em `steps`. Não conta para uma [pausa](#paused) e não reinicia as contagens: nada foi enviado, então isso não diz nada sobre o seu servidor. Conta, sim, como uma tentativa em que [nada passou](#failing). |
 
 Cada tentativa executa o pipeline tal como ele está no bin naquele momento e lê de novo os segredos dele, então um segredo substituído passa a ser enviado a partir da próxima tentativa. Os encaminhamentos de uma requisição mostram a versão que rodou, a etapa que pulou o encaminhamento ou o fez falhar, se o corpo foi reescrito e os headers enviados, com a credencial mascarada.
 
@@ -174,13 +174,13 @@ Uma tentativa termina em timeout quando o seu servidor leva mais de 10 segundos 
 | A tentativa terminou com | O que acontece |
 | --- | --- |
 | Uma resposta `2xx` ou `3xx` | Enviado. Um redirecionamento não é seguido. |
-| Um erro de conexão, um timeout, `408`, `429` ou um `5xx` | Tentado de novo, até que as tentativas do plano se esgotem. |
-| Qualquer outro `4xx` | Falha na hora: enviar a mesma requisição de novo não vai mudar um `400` ou um `404`. |
+| Um erro de conexão, um timeout, `408`, `429` ou um `5xx` | Tentado de novo, até que as tentativas do plano se esgotem. Um `408` ou um `429` não conta para uma [pausa](#paused). |
+| Qualquer outro `4xx` | Falha na hora: enviar a mesma requisição de novo não vai mudar um `400` ou um `404`. Não conta para uma [pausa](#paused). |
 | Uma URL de encaminhamento que não passa mais nas [verificações](#target) | Falha na hora. |
 
 Uma tentativa que falhou é repetida 30 segundos depois e, em seguida, 2 minutos, 10 minutos e 30 minutos depois de cada tentativa seguinte, até que as tentativas do plano se esgotem: 3 no Starter, então a última vem cerca de dois minutos e meio depois da primeira, e 5 no Pro e no Custom, cerca de 43 minutos depois. Quando uma resposta `408`, `429` ou `5xx` traz `Retry-After` pedindo uma espera maior, o bin espera esse tempo em vez disso, até uma hora.
 
-Antes de cada tentativa, o bin verifica de novo se pode enviar. Um encaminhamento é descartado, como não encaminhado, se o bin tiver sido excluído ou suspenso, o encaminhamento tiver sido interrompido ou [pausado](#paused), o workspace tiver sido suspenso ou o plano não incluir mais o encaminhamento. Um encaminhamento vai para a URL que estava definida quando a requisição dele chegou, então mudar a URL não desvia os encaminhamentos que já estão esperando.
+Antes de cada tentativa, o bin verifica de novo se pode enviar. Um encaminhamento é descartado, como não encaminhado, se o bin tiver sido excluído ou suspenso, o encaminhamento tiver sido interrompido ou [pausado](#paused), o workspace tiver sido suspenso ou o plano não incluir mais o encaminhamento. Cada tentativa vai para a URL que o bin tem naquele momento, então, se você mudar a URL, um encaminhamento que está esperando vai para a nova a partir da próxima tentativa. Se a credencial que o pipeline põe na query string fizer a URL passar de 8.192 caracteres, o encaminhamento falha na hora e não é tentado de novo, e o `last_error` dele começa com `unsendable:`. Para evitar isso, ponha a chave de API em um header, não na query string.
 
 Só são enviadas as requisições que chegam enquanto um bin encaminha: ativar o encaminhamento não envia nada do que o bin registrou antes. Cada requisição é encaminhada separadamente, então uma requisição enviada duas vezes é registrada duas vezes e encaminhada duas vezes. A ordem das requisições não é mantida: uma requisição cujo envio é repetido pode chegar ao seu servidor depois de outra que chegou mais tarde.
 
@@ -232,13 +232,19 @@ A [referência](/docs/product-bins/reference#forwards) traz todos os campos, est
 
 ## Quando o encaminhamento é pausado {#paused}
 
-Quando o seu servidor continua falhando, o bin para de enviar para ele: o encaminhamento é pausado depois de 20 tentativas seguidas que falharam, ou depois de uma hora em que todas as tentativas falharam. Uma tentativa bem-sucedida reinicia as duas contagens.
+Quando o seu servidor continua falhando, o bin para de enviar para ele: depois de 20 tentativas seguidas que falharam, ou depois de uma hora em que todas as tentativas falharam, ele mesmo verifica o seu servidor, e o encaminhamento só é pausado se isso também falhar. Uma tentativa bem-sucedida reinicia as duas contagens.
 
-Enquanto o encaminhamento está pausado, o bin continua registrando, mas não envia nada: cada requisição que chega, e cada encaminhamento que estava esperando, é marcado como não encaminhado, com o motivo `paused`, e nenhum deles é enviado depois. O bin mostra quando e por que o encaminhamento foi pausado: **Paused** no card Forwarding dele, e `forward_paused_at` e `forward_paused_reason` (`failed_in_a_row` ou `failing_for_an_hour`) na API.
+**O que conta.** Uma tentativa que falhou é uma resposta `5xx`, um timeout, uma conexão que falha, ou uma URL de encaminhamento que não passa mais nas [verificações](#target), inclusive um host que não resolve. **O que não conta:** qualquer resposta `4xx`, inclusive `408` e `429`, porque o seu servidor respondeu e recusou o que recebeu; um pipeline que falha, e uma requisição que o bin não conseguiu enviar como estava, porque nada foi enviado; e uma tentativa que falha porque a resolução de nomes do próprio bin está fora do ar. Nenhuma delas soma às contagens, e nenhuma as reinicia.
+
+**Antes de pausar, o bin verifica o seu servidor.** Ele envia até duas requisições que nenhum remetente escreveu, uma depois da outra, e para na primeira à qual o seu servidor responde com algo abaixo de `500`: um `GET` simples para a URL de encaminhamento como você a definiu, sem o caminho nem a query de uma requisição, sem corpo e sem credencial; e, se esse falhar, o [evento de teste](#test) pelo pipeline do bin, como o **Send a test** o envia. Uma resposta abaixo de `500`, inclusive um `404` ou um `405`, significa que o seu servidor está no ar: o bin não pausa, e as duas contagens são reiniciadas. Ele só pausa se os dois falharem. Se o pipeline descarta o evento ou falha nele, nenhum evento é enviado, e o `GET` decide sozinho. O bin não guarda o que o seu servidor responde a essas duas. Assim, um servidor que responde ao `GET` não é pausado, mesmo que falhe em todos os encaminhamentos: em vez disso, [o bin avisa você](#failing).
+
+**As duas requisições podem aparecer nos logs do seu servidor**, embora ninguém tenha escolhido **Send a test**. Elas levam os headers do teste, `User-Agent: NimbusNexus-Request-Bins (forward test)` e `X-Request-Bins-Request: test`, então você pode distingui-las de um encaminhamento. Um servidor que age diante de um `GET`, como alguns hooks de deploy, age também diante deste.
+
+Enquanto o encaminhamento está pausado, o bin continua registrando, mas não envia nada: cada requisição que chega, e cada encaminhamento que está esperando quando chega a próxima tentativa dele, é marcado como não encaminhado, com o motivo `paused`, e nenhum deles é enviado depois. Um encaminhamento que ainda está esperando quando você retoma é enviado na próxima tentativa dele. O bin mostra quando e por que o encaminhamento foi pausado: **Paused** no card Forwarding dele, e `forward_paused_at` e `forward_paused_reason` (`failed_in_a_row` ou `failing_for_an_hour`) na API.
 
 **O workspace é avisado**, uma vez a cada pausa, da mesma forma que é avisado sobre as requisições do mês: por e-mail, que vai para o proprietário do workspace, a menos que você escolha outro endereço, e por um webhook, se você configurar um. Os dois ficam em **Notifications** no seu console da conta. Retomar não envia nada.
 
-O e-mail, "Request Bins: forwarding was paused on one of your bins", cita o bin, pelo rótulo e pela URL, e o host para o qual ele encaminhava, nunca o caminho nem a query. Ele diz por que o encaminhamento foi pausado, com o último erro, e que as requisições continuam sendo registradas, mas nenhuma é encaminhada, então as registradas nesse meio-tempo não serão encaminhadas depois. No fim, ele explica como retomar.
+O e-mail, "Request Bins: forwarding was paused on one of your bins", cita o bin, pelo rótulo e pela URL, e o host para o qual ele encaminhava, nunca o caminho nem a query. Ele diz por que o encaminhamento foi pausado, com o último erro, e que o próprio bin verificou o seu servidor e isso também falhou. Ele diz que as requisições continuam sendo registradas, mas nenhuma é encaminhada, então as registradas nesse meio-tempo não serão encaminhadas depois, nem as que estavam esperando, a menos que você retome antes da próxima tentativa delas. No fim, ele explica como retomar.
 
 O tipo de evento do webhook é `bind.forwarding.paused`, e o corpo dele é:
 
@@ -259,13 +265,56 @@ O tipo de evento do webhook é `bind.forwarding.paused`, e o corpo dele é:
 }
 ```
 
-`reason` é `failed_in_a_row` ou `failing_for_an_hour`, `failures` é quantos envios seguidos tinham falhado, e `last_error` é o que deu errado no último deles. `forward_host` é só o host da URL de encaminhamento: um aviso nunca leva o caminho nem a query da URL, que podem conter um segredo.
+`reason` é `failed_in_a_row` ou `failing_for_an_hour`, e `failures` é quantos envios seguidos a pausa contou, o que não é o `failures` de um evento [`bind.forwarding.failing`](#failing). `last_error` é o que deu errado na última tentativa que falhou, tenha ela contado ou não, então pode ser uma resposta `4xx`, como `HTTP 404`, que não está entre os `failures`. `forward_host` é só o host da URL de encaminhamento: um aviso nunca leva o caminho nem a query da URL, que podem conter um segredo.
 
 Para retomar depois que o seu servidor for corrigido, escolha **Resume** no card Forwarding, ou defina `forward_url` de novo com `PATCH /v1/bins/{id}`, com a mesma URL ou uma nova. O encaminhamento recomeça com a próxima requisição que o bin registrar, e **Send a test** mostra se o seu servidor responde.
 
+## Quando nada passa {#failing}
+
+Todos os encaminhamentos de um bin podem falhar sem que ele seja pausado: o seu servidor recusa cada um com um `4xx`, ou falha em cada um enquanto ainda responde a um `GET`, ou o pipeline do bin falha em cada um antes de qualquer coisa ser enviada. O encaminhamento continua: o bin segue registrando requisições e tentando encaminhar cada uma, mas uma requisição cujas tentativas todas falharam não é enviada de novo. Por isso o bin avisa o workspace e não interrompe nada.
+
+**O que ele conta** são tentativas seguidas em que nada passou, seja qual for o motivo: uma resposta `4xx` ou `5xx`, um timeout, uma conexão ou um host que falha, um endereço para o qual o bin não envia, um pipeline que falha, ou uma requisição que ele não conseguiu enviar como estava. Só uma tentativa que falha porque a resolução de nomes do próprio bin está fora do ar não é contada. Uma resposta `2xx` ou `3xx` encerra a contagem, assim como definir ou limpar a URL de encaminhamento ou alterar o pipeline. Uma resposta à verificação do próprio bin, antes de uma pausa, não a encerra.
+
+**O workspace é avisado** quando a contagem chega aos limites de uma pausa: 20 tentativas seguidas, ou uma hora em que nada passou. Ele é avisado uma vez a cada contagem, e no máximo uma vez por dia para cada bin: nenhum segundo aviso chega até que algo tenha passado ou você tenha alterado a URL de encaminhamento ou o pipeline do bin. O aviso vai por e-mail para o proprietário do workspace, a menos que você escolha outro endereço, e por um webhook, se você configurar um, ambos em **Notifications** no seu console da conta. Nenhum é enviado enquanto um bin está [pausado](#paused), que tem o seu próprio aviso, nem quando ele não encaminha mais.
+
+O e-mail, "Request Bins: nothing is getting through from one of your bins", cita o bin, pelo rótulo e pela URL, e o host para o qual ele encaminha, nunca o caminho nem a query. Ele diz desde quando nada passa e quantas tentativas seguidas falharam e, quando consegue dizer, por que a última falhou. Diz que o encaminhamento continua ligado e onde olhar: o card Forwarding do bin, que mostra a última falha, e o **Send a test**, para verificar o seu servidor depois de corrigido. Diz também que o seu servidor pode estar bem se você não espera essas requisições, porque qualquer pessoa que tenha a URL do bin pode enviar para ele, e que **Stop forwarding** desliga o encaminhamento se você não precisa mais dele.
+
+O tipo de evento do webhook é `bind.forwarding.failing`, e o corpo dele é:
+
+```json
+{
+  "type": "bind.forwarding.failing",
+  "workspace_id": "{{WORKSPACE_ID}}",
+  "data": {
+    "bin_id": "bin_3f9a1c7e5b2d8f4a6c0e9b17",
+    "label": "Quickstart",
+    "url": "https://nnbin.net/b/w4tz8hcv2qnd",
+    "forward_host": "api.example.com",
+    "failures": 20,
+    "failing_since": "2026-10-26T13:41:08.123456Z",
+    "last_failure": "refused",
+    "last_status": 404,
+    "last_failure_at": "2026-10-26T14:05:12.345678Z"
+  }
+}
+```
+
+`failures` é o número de tentativas seguidas em que nada passou. Não é o `failures` de uma pausa, que conta só os envios que contam para uma pausa. `failing_since` é quando a contagem começou, e `last_failure_at` é quando a última tentativa falhou. `last_failure` diz por que ela falhou, e `last_status` é o status com que o seu servidor respondeu, ou `null` quando ele não respondeu. `forward_host` é só o host, e nada do que um remetente ou um pipeline escreveu vai no evento.
+
+| `last_failure` | O que aconteceu |
+| --- | --- |
+| `refused` | O seu servidor respondeu com um `4xx`. |
+| `server_error` | O seu servidor respondeu com um `5xx`. |
+| `no_answer` | Um timeout, uma conexão que falhou ou um host que não resolve. |
+| `address_refused` | O bin não envia para o endereço que o seu host tem agora. |
+| `pipeline_failed` | O pipeline do bin falhou, então nada foi enviado. |
+| `unsendable` | A requisição não pôde ser enviada como estava. |
+
+`last_failure` é `null` quando o bin não consegue dizer por quê. Trate-o como uma string aberta e mantenha um caso padrão para um valor que você não conhece.
+
 ## De onde vêm os encaminhamentos {#source-address}
 
-Os encaminhamentos e os envios de teste chegam ao seu servidor a partir de `23.247.240.155`, por IPv4, então um servidor cujo host só tem endereços IPv6 não consegue recebê-los. Esse é o endereço hoje, e ele pode mudar: esta página vai avisar antes que isso aconteça. Se o seu servidor só aceita requisições de endereços que conhece, libere este.
+Os encaminhamentos e os envios de teste chegam ao seu servidor a partir de `23.247.241.74`, por IPv4, então um servidor cujo host só tem endereços IPv6 não consegue recebê-los. Esse é o endereço hoje, e ele pode mudar: esta página vai avisar antes que isso aconteça. Se o seu servidor só aceita requisições de endereços que conhece, libere este.
 
 ## O que o encaminhamento não é {#not}
 
