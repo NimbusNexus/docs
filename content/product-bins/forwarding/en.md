@@ -314,7 +314,7 @@ The webhook's event type is `bind.forwarding.failing`, and its body is:
 
 ## Where forwards come from {#source-address}
 
-Forwards and test sends reach your server from `23.247.240.155`, over IPv4, so a server whose host has only IPv6 addresses can't receive them. That is the address today, and it may change: this page will say so before it does. If your server only accepts requests from addresses it knows, allow this one.
+Forwards and test sends reach your server from `23.247.241.74`, over IPv4, so a server whose host has only IPv6 addresses can't receive them. That is the address today, and it may change: this page will say so before it does. If your server only accepts requests from addresses it knows, allow this one.
 
 ## What forwarding isn't {#not}
 

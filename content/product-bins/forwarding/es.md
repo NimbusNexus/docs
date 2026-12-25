@@ -314,7 +314,7 @@ El tipo de evento del webhook es `bind.forwarding.failing`, y su cuerpo es:
 
 ## De dónde vienen los reenvíos {#source-address}
 
-Los reenvíos y los envíos de prueba llegan a tu servidor desde `23.247.240.155`, por IPv4, así que un servidor cuyo host solo tiene direcciones IPv6 no puede recibirlos. Esa es la dirección actual, y puede cambiar: esta página lo dirá antes de que cambie. Si tu servidor solo acepta peticiones de direcciones que conoce, permite esta.
+Los reenvíos y los envíos de prueba llegan a tu servidor desde `23.247.241.74`, por IPv4, así que un servidor cuyo host solo tiene direcciones IPv6 no puede recibirlos. Esa es la dirección actual, y puede cambiar: esta página lo dirá antes de que cambie. Si tu servidor solo acepta peticiones de direcciones que conoce, permite esta.
 
 ## Lo que no es el reenvío {#not}
 

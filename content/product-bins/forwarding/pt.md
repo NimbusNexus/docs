@@ -314,7 +314,7 @@ O tipo de evento do webhook é `bind.forwarding.failing`, e o corpo dele é:
 
 ## De onde vêm os encaminhamentos {#source-address}
 
-Os encaminhamentos e os envios de teste chegam ao seu servidor a partir de `23.247.240.155`, por IPv4, então um servidor cujo host só tem endereços IPv6 não consegue recebê-los. Esse é o endereço hoje, e ele pode mudar: esta página vai avisar antes que isso aconteça. Se o seu servidor só aceita requisições de endereços que conhece, libere este.
+Os encaminhamentos e os envios de teste chegam ao seu servidor a partir de `23.247.241.74`, por IPv4, então um servidor cujo host só tem endereços IPv6 não consegue recebê-los. Esse é o endereço hoje, e ele pode mudar: esta página vai avisar antes que isso aconteça. Se o seu servidor só aceita requisições de endereços que conhece, libere este.
 
 ## O que o encaminhamento não é {#not}
 

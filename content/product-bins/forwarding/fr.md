@@ -314,7 +314,7 @@ Le type d’événement du webhook est `bind.forwarding.failing`, et son corps e
 
 ## D’où viennent les transferts {#source-address}
 
-Les transferts et les envois de test atteignent votre serveur depuis `23.247.240.155`, en IPv4 : un serveur dont l’hôte n’a que des adresses IPv6 ne peut donc pas les recevoir. C’est l’adresse actuelle, et elle peut changer : cette page l’indiquera avant que ce soit le cas. Si votre serveur n’accepte que les requêtes d’adresses qu’il connaît, autorisez celle-ci.
+Les transferts et les envois de test atteignent votre serveur depuis `23.247.241.74`, en IPv4 : un serveur dont l’hôte n’a que des adresses IPv6 ne peut donc pas les recevoir. C’est l’adresse actuelle, et elle peut changer : cette page l’indiquera avant que ce soit le cas. Si votre serveur n’accepte que les requêtes d’adresses qu’il connaît, autorisez celle-ci.
 
 ## Ce que le transfert n’est pas {#not}
 

@@ -314,7 +314,7 @@ Der Event-Typ des Webhooks ist `bind.forwarding.failing`, und sein Body lautet:
 
 ## Woher Weiterleitungen kommen {#source-address}
 
-Weiterleitungen und Tests erreichen Ihren Server von `23.247.240.155` aus, über IPv4. Ein Server, dessen Host nur IPv6-Adressen hat, kann sie daher nicht empfangen. Das ist die heutige Adresse, und sie kann sich ändern: Diese Seite kündigt es an, bevor es geschieht. Wenn Ihr Server nur Requests von Adressen annimmt, die er kennt, lassen Sie diese Adresse zu.
+Weiterleitungen und Tests erreichen Ihren Server von `23.247.241.74` aus, über IPv4. Ein Server, dessen Host nur IPv6-Adressen hat, kann sie daher nicht empfangen. Das ist die heutige Adresse, und sie kann sich ändern: Diese Seite kündigt es an, bevor es geschieht. Wenn Ihr Server nur Requests von Adressen annimmt, die er kennt, lassen Sie diese Adresse zu.
 
 ## Was die Weiterleitung nicht ist {#not}
 
