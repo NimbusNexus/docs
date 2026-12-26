@@ -2,7 +2,7 @@
 title: "VM-Images"
 description: "OS-Boot-Images — öffentliche Vorlagen und projekteigene Custom-Images."
 publishedAt: 2026-05-20
-updatedAt: 2026-11-03
+updatedAt: 2026-12-26
 kind: reference
 ---
 
@@ -21,7 +21,7 @@ Beim Booten erhält eine VM den SSH-Key, den Sie in `sshs` angegeben haben (sieh
 Ein Custom-Image braucht zwei Aufrufe:
 
 1. `POST /api/v1/image/` legt den Image-Datensatz aus einem `name` (mindestens 5 Zeichen), einem `disk_format` und einem `container_format` an und gibt seine `id` zurück. Optional setzen Sie `visibility` (Standard `private`: nur Ihr Projekt) und `subscription`, den Abrechnungsplan (Standard `Hourly`).
-2. `POST /api/v1/image/file` lädt die Datei hoch, als Multipart mit `file` und `image_id`. Alternativ holt `POST /api/v1/image/import` mit `{"id": "…", "url": "…"}` das Image von einer URL.
+2. `POST /api/v1/image/file` lädt die Datei hoch, als Multipart mit `file` und `image_id`. Alternativ holt `POST /api/v1/image/import` mit `{"id": "…", "url": "…"}` das Image von einer URL, die mit `https://` beginnt und keine Portnummer enthält.
 
 Akzeptierte Dateiendungen sind `.img`, `.qcow2`, `.vmdk`, `.vhd`, `.vhdx`, `.raw`, `.iso`, `.ami`, `.ari`, `.aki` und `.vdi`; auf jede andere Endung antwortet die API mit `400`.
 

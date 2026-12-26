@@ -2,7 +2,7 @@
 title: VM images
 description: OS boot images — public templates plus project-owned custom images.
 publishedAt: 2026-05-20
-updatedAt: 2026-11-03
+updatedAt: 2026-12-26
 kind: reference
 ---
 
@@ -21,7 +21,7 @@ When a VM boots, it gets the SSH key you named in `sshs` (see [SSH keys](/docs/a
 A custom image takes two calls:
 
 1. `POST /api/v1/image/` creates the image record from a `name` (at least 5 characters), a `disk_format` and a `container_format`, and returns its `id`. Optionally set `visibility` (default `private`: your project only) and `subscription`, the billing plan (default `Hourly`).
-2. `POST /api/v1/image/file` uploads the file, as multipart `file` and `image_id`. Or `POST /api/v1/image/import` with `{"id": "…", "url": "…"}` fetches the image from a URL.
+2. `POST /api/v1/image/file` uploads the file, as multipart `file` and `image_id`. Or `POST /api/v1/image/import` with `{"id": "…", "url": "…"}` fetches the image from a URL that starts with `https://` and carries no port number.
 
 Accepted file extensions are `.img`, `.qcow2`, `.vmdk`, `.vhd`, `.vhdx`, `.raw`, `.iso`, `.ami`, `.ari`, `.aki` and `.vdi`; any other extension answers `400`.
 
