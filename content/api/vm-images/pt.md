@@ -2,7 +2,7 @@
 title: "Imagens de VM"
 description: "Imagens de boot do SO — templates públicos e imagens personalizadas do projeto."
 publishedAt: 2026-05-20
-updatedAt: 2026-11-03
+updatedAt: 2026-12-26
 kind: reference
 ---
 
@@ -21,7 +21,7 @@ Quando uma VM dá boot, ela recebe a chave SSH que você indicou em `sshs` (veja
 Uma imagem personalizada exige duas chamadas:
 
 1. `POST /api/v1/image/` cria o registro da imagem a partir de um `name` (com pelo menos 5 caracteres), um `disk_format` e um `container_format`, e retorna o `id` dela. Opcionalmente, defina `visibility` (padrão `private`: só o seu projeto) e `subscription`, o plano de faturamento (padrão `Hourly`).
-2. `POST /api/v1/image/file` envia o arquivo, como `file` e `image_id` multipart. Ou então `POST /api/v1/image/import` com `{"id": "…", "url": "…"}` busca a imagem a partir de uma URL.
+2. `POST /api/v1/image/file` envia o arquivo, como `file` e `image_id` multipart. Ou então `POST /api/v1/image/import` com `{"id": "…", "url": "…"}` busca a imagem a partir de uma URL que comece com `https://` e não tenha número de porta.
 
 As extensões de arquivo aceitas são `.img`, `.qcow2`, `.vmdk`, `.vhd`, `.vhdx`, `.raw`, `.iso`, `.ami`, `.ari`, `.aki` e `.vdi`; qualquer outra extensão retorna `400`.
 

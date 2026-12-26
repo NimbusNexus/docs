@@ -2,7 +2,7 @@
 title: "Images de VM"
 description: "Images de démarrage OS — modèles publics et images personnalisées propres au projet."
 publishedAt: 2026-05-20
-updatedAt: 2026-11-03
+updatedAt: 2026-12-26
 kind: reference
 ---
 
@@ -21,7 +21,7 @@ Au démarrage, une VM reçoit la clé SSH que vous avez indiquée dans `sshs` (v
 Une image personnalisée nécessite deux appels :
 
 1. `POST /api/v1/image/` crée la fiche de l’image à partir d’un `name` (au moins 5 caractères), d’un `disk_format` et d’un `container_format`, et renvoie son `id`. Définissez en option `visibility` (`private` par défaut : votre projet uniquement) et `subscription`, le plan de facturation (`Hourly` par défaut).
-2. `POST /api/v1/image/file` téléverse le fichier, en multipart avec `file` et `image_id`. Ou bien `POST /api/v1/image/import` avec `{"id": "…", "url": "…"}` récupère l’image depuis une URL.
+2. `POST /api/v1/image/file` téléverse le fichier, en multipart avec `file` et `image_id`. Ou bien `POST /api/v1/image/import` avec `{"id": "…", "url": "…"}` récupère l’image depuis une URL qui commence par `https://` et ne contient pas de numéro de port.
 
 Les extensions de fichier acceptées sont `.img`, `.qcow2`, `.vmdk`, `.vhd`, `.vhdx`, `.raw`, `.iso`, `.ami`, `.ari`, `.aki` et `.vdi` ; pour toute autre extension, l’API répond `400`.
 

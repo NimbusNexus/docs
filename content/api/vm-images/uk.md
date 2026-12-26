@@ -2,7 +2,7 @@
 title: "Образи VM"
 description: "Завантажувальні образи ОС: публічні шаблони та власні образи проєкту."
 publishedAt: 2026-05-20
-updatedAt: 2026-11-03
+updatedAt: 2026-12-26
 kind: reference
 ---
 
@@ -21,7 +21,7 @@ kind: reference
 Власний образ створюється за два виклики:
 
 1. `POST /api/v1/image/` створює запис образу з `name` (щонайменше 5 символів), `disk_format` і `container_format` та повертає його `id`. За бажанням задайте `visibility` (за замовчуванням `private`: лише ваш проєкт) і `subscription` — тарифний план (за замовчуванням `Hourly`).
-2. `POST /api/v1/image/file` завантажує файл як multipart-поля `file` і `image_id`. Або ж `POST /api/v1/image/import` з `{"id": "…", "url": "…"}` отримує образ за URL.
+2. `POST /api/v1/image/file` завантажує файл як multipart-поля `file` і `image_id`. Або ж `POST /api/v1/image/import` з `{"id": "…", "url": "…"}` отримує образ за URL, що починається з `https://` і не містить номера порту.
 
 Приймаються файли з розширеннями `.img`, `.qcow2`, `.vmdk`, `.vhd`, `.vhdx`, `.raw`, `.iso`, `.ami`, `.ari`, `.aki` і `.vdi`; на будь-яке інше розширення API відповідає `400`.
 
