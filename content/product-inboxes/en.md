@@ -2,7 +2,7 @@
 title: Inboxes
 description: Disposable email addresses for testing — create one, point the system under test at it, and read what arrives in the dashboard or over the API.
 publishedAt: 2026-08-18
-updatedAt: 2026-10-27
+updatedAt: 2026-12-28
 kind: concept
 ---
 
@@ -48,6 +48,8 @@ Mail is refused at the door rather than accepted and hidden. A message is stored
 
 Anything else is refused during the SMTP conversation, so the sending server is told and generates the bounce. A refused message is never stored and never counted against your usage.
 
+Mail that comes faster than the inbox's rate (**Mail accepted per minute, per inbox** in [Limits by plan](#limits)) is not refused. It is put off with a temporary answer, and the sending server tries again later, as mail servers do. It is not lost: it is stored when the retry gets through.
+
 Accepted mail is sanitised before storage: HTML goes through an allow-list sanitiser, and the dashboard renders it in a sandboxed frame with remote images blocked until you ask for them. Anyone can mail a disposable address, so the content is treated as attacker-authored.
 
 ## Limits by plan {#limits}
@@ -69,6 +71,18 @@ Size limits are the same on every plan:
 | One email | 5 MiB. Larger mail is refused, never truncated. |
 | Text or HTML body | 256K characters each are kept; the rest is cut and the message is marked `truncated: true`. |
 | Attachments | Name, content type, size and digest are kept. The file itself is not stored, on any plan. |
+
+Retention is fixed when a message is stored. A bigger plan applies to the mail that arrives after the change; it does not lengthen the time of mail that is already stored.
+
+## What counts as a message, and credit {#usage}
+
+Each **recipient** of a mail counts as one message. An email sent to three of your inboxes at once is stored three times and counts as three against **Messages per month**.
+
+When a workspace uses up its monthly allowance, mail is refused. To keep that from happening, a workspace that uses credit buys more automatically: **a block of 1,000 messages for $1**. The next block is bought **before** the limit is reached, so mail keeps arriving, and sooner when the mail comes fast. Blocks are bought for the month they are bought in. `GET /v1/usage` shows how many messages have been bought (`purchased_messages`).
+
+## Who can read your mail {#who-reads}
+
+Every person in the workspace can read **all** of its mail, in every inbox, and a viewer is no exception. That includes sign-in codes, password-reset links and anything else a message holds. Inboxes can't hide one message from some of the people in a workspace, so keep what a person shouldn't see in another workspace.
 
 ## How an inbox ends {#lifecycle}
 
@@ -136,7 +150,7 @@ Choose the scope when you mint it: `admin` can create, change, empty and delete 
 
 - **It does not send.** There is no send or relay API. An address that could originate mail would be a spam service.
 - **It is not an archive.** A message is deleted when the plan's retention runs out, and everything in an address goes when the address is deleted or expires.
-- **It does not forward yet.** Forwarding what arrives to a URL you own is planned and not built.
+- **It does not forward yet.** Forwarding what arrives to a URL you own is built and not switched on. It is not available on production.
 - **It does not capture HTTP.** An inbox only ever receives mail. For webhooks and other HTTP requests, use [Request Bins](/docs/product-bins), whose URLs record any request sent to them.
 
 ## What's next {#next-steps}

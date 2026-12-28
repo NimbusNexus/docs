@@ -2,7 +2,7 @@
 title: Addresses and the phrase
 description: Why a disposable address refuses mail whose subject lacks its phrase, and how expiry, retention and deletion differ.
 publishedAt: 2026-08-18
-updatedAt: 2026-10-27
+updatedAt: 2026-12-28
 kind: concept
 ---
 
@@ -40,6 +40,8 @@ This matters more than it sounds. The alternative — accept, then quietly disca
 
 Refused mail is never stored and never counted against usage.
 
+Mail that is only too fast is not refused. Above the inbox's rate per minute, the sending server gets a temporary answer and tries again later, so the message is put off, not lost.
+
 ## Three ways an address ends {#lifecycle}
 
 They are easy to confuse and behave differently.
@@ -64,6 +66,8 @@ Two different clocks, and mixing them up is the usual source of "my message vani
 - **Retention** is how long an accepted **message** stays readable, and it is set by your plan.
 
 The shorter one wins. On a plan with 24-hour retention, a message received today is unreadable tomorrow even if the address itself lives for a week. When the address expires, everything in it goes at once regardless of retention.
+
+A message's retention is fixed when it is stored. A bigger plan applies to mail that arrives after the change; it does not lengthen the time of mail that is already stored.
 
 Deletion is real. There is no archive and no undelete, so a test asserting on mail older than its retention window will fail in a way that reads like a delivery problem and is not.
 

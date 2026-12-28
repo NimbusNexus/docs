@@ -2065,6 +2065,27 @@
             "uk": "Чому одноразова адреса відхиляє листи без її фрази в темі та чим відрізняються закінчення строку дії, зберігання й видалення."
           },
           "published": true
+        },
+        {
+          "path": "product-inboxes/forwarding",
+          "kind": "concept",
+          "title": {
+            "de": "Weiterleitungen empfangen",
+            "en": "Receiving forwards",
+            "es": "Recibir reenvíos",
+            "fr": "Recevoir les transferts",
+            "pt": "Receber encaminhamentos",
+            "uk": "Приймання пересилань"
+          },
+          "description": {
+            "de": "Wie Ihr Server prüft und verarbeitet, was Inboxes an ihn weiterleitet — die Signatur und ihre Prüfung, die Header, Wiederholungen, erneute Versuche und welche Antworten als zugestellt gelten.",
+            "en": "How your server checks and handles what Inboxes forwards to it — the signature and how to verify it, the headers, repeats, retries, and which answers count as delivered.",
+            "es": "Cómo comprueba y trata tu servidor lo que Inboxes le reenvía: la firma y cómo verificarla, las cabeceras, las repeticiones, los reintentos y qué respuestas cuentan como entregadas.",
+            "fr": "Comment votre serveur vérifie et traite ce qu’Inboxes lui transfère : la signature et sa vérification, les en-têtes, les doublons, les nouvelles tentatives et les réponses qui comptent comme livrées.",
+            "pt": "Como o seu servidor verifica e trata o que o Inboxes encaminha para ele: a assinatura e como verificá-la, os cabeçalhos, as repetições, as novas tentativas e quais respostas contam como entregues.",
+            "uk": "Як ваш сервер перевіряє й обробляє те, що Inboxes пересилає на нього: підпис і його перевірка, заголовки, повтори, повторні спроби та які відповіді вважаються доставленими."
+          },
+          "published": false
         }
       ]
     },
