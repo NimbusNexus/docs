@@ -2,7 +2,7 @@
 title: "Les adresses et la phrase"
 description: "Pourquoi une adresse jetable refuse le courrier dont l’objet ne contient pas sa phrase, et ce qui distingue expiration, rétention et suppression."
 publishedAt: 2026-08-18
-updatedAt: 2026-10-27
+updatedAt: 2026-12-28
 kind: concept
 ---
 
@@ -40,6 +40,8 @@ C’est plus important qu’il n’y paraît. L’autre option — accepter, pui
 
 Le courrier refusé n’est jamais stocké et n’est jamais décompté de la consommation.
 
+Un courrier simplement trop rapide n’est pas refusé. Au-delà du débit par minute de la boîte, le serveur d’envoi reçoit une réponse temporaire et réessaie plus tard : le message est différé, pas perdu.
+
 ## Trois façons dont une adresse prend fin {#lifecycle}
 
 Elles sont faciles à confondre et se comportent différemment.
@@ -66,6 +68,8 @@ Deux horloges différentes, et les confondre est la source habituelle du « mon 
 La plus courte l’emporte. Sur un plan avec une rétention de 24 heures, un message reçu aujourd’hui est illisible demain, même si l’adresse elle-même vit une semaine. Quand l’adresse expire, tout son contenu disparaît d’un coup, quelle que soit la rétention.
 
 La suppression est réelle. Il n’y a ni archive ni restauration : un test qui fait une assertion sur du courrier plus ancien que sa fenêtre de rétention échouera d’une façon qui ressemble à un problème de livraison, alors que ce n’en est pas un.
+
+La rétention est fixée au moment où un message est stocké. Un plan supérieur s’applique au courrier qui arrive après le changement ; il ne prolonge pas la durée du courrier déjà stocké.
 
 ## Les adresses vivent sur leur propre domaine {#domain}
 

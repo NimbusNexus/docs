@@ -2,7 +2,7 @@
 title: "Inboxes"
 description: "Direcciones de email desechables para tests — crea una, apunta a ella el sistema bajo prueba y lee lo que llega en la consola o por la API."
 publishedAt: 2026-08-18
-updatedAt: 2026-10-27
+updatedAt: 2026-12-28
 kind: concept
 ---
 
@@ -48,6 +48,8 @@ El correo se rechaza en la puerta en lugar de aceptarse y ocultarse. Un mensaje 
 
 Todo lo demás se rechaza durante la conversación SMTP, así que el servidor emisor se entera y genera el rebote. Un mensaje rechazado nunca se guarda ni cuenta para tu consumo.
 
+El correo que llega más rápido que la tasa del inbox (**Correo aceptado por minuto y por inbox** en [Límites por plan](#limits)) no se rechaza. Se aplaza con una respuesta temporal y el servidor emisor lo reintenta más tarde, como hacen los servidores de correo. No se pierde: se guarda cuando el reintento pasa.
+
 El correo aceptado se sanea antes de guardarlo: el HTML pasa por un saneador con lista de permitidos, y la consola lo muestra en un marco con sandbox, con las imágenes remotas bloqueadas hasta que las pidas. Cualquiera puede enviar correo a una dirección desechable, así que el contenido se trata como si lo hubiera escrito un atacante.
 
 ## Límites por plan {#limits}
@@ -69,6 +71,18 @@ Los límites de tamaño son los mismos en todos los planes:
 | Un email | 5 MiB. El correo más grande se rechaza, nunca se trunca. |
 | Cuerpo de texto o HTML | Se guardan 256K caracteres de cada uno; el resto se corta y el mensaje se marca con `truncated: true`. |
 | Adjuntos | Se guardan el nombre, el tipo de contenido, el tamaño y el resumen criptográfico. El archivo en sí no se guarda, en ningún plan. |
+
+La retención queda fijada cuando se guarda un mensaje. Un plan mayor se aplica al correo que llega después del cambio; no alarga el tiempo del correo que ya está guardado.
+
+## Qué cuenta como mensaje, y el crédito {#usage}
+
+Cada **destinatario** de un correo cuenta como un mensaje. Un email enviado a tres de tus inboxes a la vez se guarda tres veces y cuenta como tres en **Mensajes al mes**.
+
+Cuando un workspace agota su asignación mensual, el correo se rechaza. Para evitarlo, un workspace que usa crédito compra más automáticamente: **un bloque de 1.000 mensajes por 1 $**. El siguiente bloque se compra **antes** de llegar al límite, para que el correo siga entrando, y antes aún cuando el correo llega deprisa. Los bloques se compran para el mes en que se compran. `GET /v1/usage` muestra cuántos mensajes se han comprado (`purchased_messages`).
+
+## Quién puede leer tu correo {#who-reads}
+
+Todas las personas del workspace pueden leer **todo** su correo, en cualquier inbox, y un viewer no es una excepción. Eso incluye los códigos de inicio de sesión, los enlaces para restablecer contraseñas y todo lo demás que contenga un mensaje. Inboxes no puede ocultar un mensaje a una parte de las personas de un workspace; lo que una persona no deba ver va en otro workspace.
 
 ## Cómo termina un inbox {#lifecycle}
 
@@ -136,7 +150,7 @@ Elige el alcance al emitirla: `admin` puede crear, modificar, vaciar y borrar in
 
 - **No envía.** No hay API de envío ni de retransmisión. Una dirección que pudiera originar correo sería un servicio de spam.
 - **No es un archivo histórico.** Un mensaje se borra cuando se agota la retención del plan, y todo lo que hay en una dirección desaparece cuando la dirección se borra o caduca.
-- **Todavía no reenvía.** El reenvío de lo que llega a una URL tuya está previsto, pero no implementado.
+- **Todavía no reenvía.** El reenvío de lo que llega a una URL tuya está implementado, pero no activado. No está disponible en producción.
 - **No captura HTTP.** Un inbox solo recibe correo. Para webhooks y otras peticiones HTTP, usa [Request Bins](/docs/product-bins), cuyas URLs registran cualquier petición que reciban.
 
 ## Próximos pasos {#next-steps}

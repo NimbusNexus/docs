@@ -2,7 +2,7 @@
 title: "Inboxes"
 description: "Endereços de e-mail descartáveis para testes — crie um, aponte o sistema sob teste para ele e leia o que chega no painel ou pela API."
 publishedAt: 2026-08-18
-updatedAt: 2026-10-27
+updatedAt: 2026-12-28
 kind: concept
 ---
 
@@ -48,6 +48,8 @@ Os e-mails são recusados logo na entrada, em vez de aceitos e escondidos. Uma m
 
 Qualquer outra coisa é recusada durante a conversa SMTP, então o servidor de envio é avisado e gera o bounce. Uma mensagem recusada nunca é armazenada e nunca conta para o seu uso.
 
+E-mail que chega mais rápido que a taxa da caixa de entrada (**E-mails aceitos por minuto, por caixa de entrada** em [Limites por plano](#limits)) não é recusado. Ele é adiado com uma resposta temporária, e o servidor de envio tenta de novo mais tarde, como os servidores de e-mail fazem. Ele não se perde: é armazenado quando a nova tentativa passa.
+
 Os e-mails aceitos são sanitizados antes do armazenamento: o HTML passa por um sanitizador baseado em allow-list, e o painel o renderiza em um frame com sandbox, com as imagens remotas bloqueadas até você pedir para vê-las. Qualquer pessoa pode enviar e-mails para um endereço descartável, por isso o conteúdo é tratado como escrito por um atacante.
 
 ## Limites por plano {#limits}
@@ -69,6 +71,18 @@ Os limites de tamanho são os mesmos em todos os planos:
 | Um e-mail | 5 MiB. E-mails maiores são recusados, nunca truncados. |
 | Corpo em texto ou HTML | São mantidos 256K caracteres de cada um; o resto é cortado e a mensagem é marcada com `truncated: true`. |
 | Anexos | São mantidos o nome, o tipo de conteúdo, o tamanho e o digest. O arquivo em si não é armazenado, em nenhum plano. |
+
+A retenção é fixada quando uma mensagem é armazenada. Um plano maior vale para o e-mail que chega depois da mudança; ele não alonga o tempo do e-mail que já está armazenado.
+
+## O que conta como mensagem, e o crédito {#usage}
+
+Cada **destinatário** de um e-mail conta como uma mensagem. Um e-mail enviado a três das suas caixas de entrada ao mesmo tempo é armazenado três vezes e conta como três em **Mensagens por mês**.
+
+Quando um workspace esgota a franquia mensal, o e-mail é recusado. Para evitar isso, um workspace que usa crédito compra mais automaticamente: **um bloco de 1.000 mensagens por US$ 1**. O próximo bloco é comprado **antes** de o limite ser atingido, para que o e-mail continue chegando, e mais cedo quando o e-mail chega rápido. Os blocos são comprados para o mês em que são comprados. `GET /v1/usage` mostra quantas mensagens foram compradas (`purchased_messages`).
+
+## Quem pode ler o seu e-mail {#who-reads}
+
+Todas as pessoas do workspace podem ler **todo** o e-mail dele, em qualquer caixa de entrada, e um viewer não é exceção. Isso inclui códigos de login, links de redefinição de senha e tudo o mais que uma mensagem contém. O Inboxes não consegue esconder uma mensagem de parte das pessoas de um workspace; o que uma pessoa não deve ver vai em outro workspace.
 
 ## Como uma caixa de entrada termina {#lifecycle}
 
@@ -136,7 +150,7 @@ Escolha o escopo ao gerá-la: `admin` pode criar, alterar, esvaziar e excluir ca
 
 - **Ele não envia.** Não há API de envio nem de relay. Um endereço capaz de originar e-mails seria um serviço de spam.
 - **Ele não é um arquivo.** Uma mensagem é excluída quando a retenção do plano se esgota, e tudo o que está em um endereço é removido quando o endereço é excluído ou expira.
-- **Ele ainda não encaminha.** Encaminhar o que chega para uma URL sua está planejado e não foi implementado.
+- **Ele ainda não encaminha.** Encaminhar o que chega para uma URL sua está implementado, mas não ligado. Não está disponível em produção.
 - **Ele não captura HTTP.** Uma caixa de entrada só recebe e-mails. Para webhooks e outras requisições HTTP, use o [Request Bins](/docs/product-bins), cujas URLs registram qualquer requisição enviada a elas.
 
 ## Próximos passos {#next-steps}

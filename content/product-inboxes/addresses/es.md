@@ -2,7 +2,7 @@
 title: "Direcciones y la frase"
 description: "Por qué una dirección desechable rechaza el correo cuyo asunto no lleva su frase, y en qué se diferencian la caducidad, la retención y el borrado."
 publishedAt: 2026-08-18
-updatedAt: 2026-10-27
+updatedAt: 2026-12-28
 kind: concept
 ---
 
@@ -40,6 +40,8 @@ Esto importa más de lo que parece. La alternativa — aceptar y luego descartar
 
 El correo rechazado nunca se guarda ni cuenta para el consumo.
 
+El correo que solo es demasiado rápido no se rechaza. Por encima de la tasa por minuto del inbox, el servidor emisor recibe una respuesta temporal y lo reintenta más tarde, así que el mensaje se aplaza, no se pierde.
+
 ## Tres formas de que termine una dirección {#lifecycle}
 
 Es fácil confundirlas, y se comportan de forma distinta.
@@ -66,6 +68,8 @@ Son dos relojes distintos, y confundirlos es la causa habitual de "mi mensaje ha
 Gana el más corto. En un plan con retención de 24 horas, un mensaje recibido hoy ya no se puede leer mañana aunque la propia dirección viva una semana. Cuando la dirección caduca, todo lo que contiene desaparece a la vez, sea cual sea la retención.
 
 El borrado es real. No hay archivo histórico ni forma de recuperar lo borrado, así que un test que compruebe correo más antiguo que su ventana de retención fallará de una forma que parece un problema de entrega y no lo es.
+
+La retención queda fijada cuando se guarda un mensaje. Un plan mayor se aplica al correo que llega después del cambio; no alarga el tiempo del correo que ya está guardado.
 
 ## Las direcciones están en su propio dominio {#domain}
 

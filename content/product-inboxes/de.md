@@ -2,7 +2,7 @@
 title: "Inboxes"
 description: "Wegwerf-E-Mail-Adressen für Tests — eine Adresse anlegen, das zu testende System darauf richten und im Dashboard oder über die API lesen, was ankommt."
 publishedAt: 2026-08-18
-updatedAt: 2026-10-27
+updatedAt: 2026-12-28
 kind: concept
 ---
 
@@ -48,6 +48,8 @@ Mail wird direkt an der Tür abgewiesen, statt angenommen und versteckt zu werde
 
 Alles andere wird während des SMTP-Dialogs abgewiesen, sodass der sendende Server davon erfährt und den Bounce erzeugt. Eine abgewiesene Nachricht wird nie gespeichert und nie auf Ihren Verbrauch angerechnet.
 
+Mail, die schneller kommt als die Rate der Inbox (**Angenommene Mails pro Minute und Inbox** in [Limits nach Tarif](#limits)), wird nicht abgewiesen. Sie wird mit einer vorläufigen Antwort zurückgestellt, und der sendende Server versucht es später erneut, wie Mailserver es tun. Sie geht nicht verloren: Sie wird gespeichert, sobald der neue Versuch durchkommt.
+
 Angenommene Mail wird vor dem Speichern bereinigt: HTML durchläuft einen Sanitizer mit Allow-List, und das Dashboard rendert es in einem Sandbox-Frame, in dem externe Bilder blockiert sind, bis Sie sie anfordern. Jeder kann einer Wegwerf-Adresse Mail senden, daher wird der Inhalt so behandelt, als stamme er von einem Angreifer.
 
 ## Limits nach Tarif {#limits}
@@ -69,6 +71,18 @@ Die Größenlimits sind in jedem Tarif gleich:
 | Eine E-Mail | 5 MiB. Größere Mail wird abgewiesen, nie gekürzt. |
 | Text- oder HTML-Body | Je 256K Zeichen werden behalten; der Rest wird abgeschnitten und die Nachricht mit `truncated: true` markiert. |
 | Anhänge | Name, Content-Type, Größe und Hashwert werden behalten. Die Datei selbst wird in keinem Tarif gespeichert. |
+
+Die Aufbewahrung steht fest, wenn eine Nachricht gespeichert wird. Ein größerer Tarif gilt für Mail, die nach dem Wechsel ankommt; er verlängert nicht die Zeit von Mail, die schon gespeichert ist.
+
+## Was als Nachricht zählt, und Guthaben {#usage}
+
+Jeder **Empfänger** einer Mail zählt als eine Nachricht. Eine E-Mail, die an drei Ihrer Inboxen zugleich geht, wird dreimal gespeichert und zählt dreimal gegen **Nachrichten pro Monat**.
+
+Hat ein Workspace sein Monatskontingent aufgebraucht, wird Mail abgewiesen. Damit es nicht so weit kommt, kauft ein Workspace, der Guthaben nutzt, automatisch nach: **einen Block von 1.000 Nachrichten für 1 $**. Der nächste Block wird gekauft, **bevor** das Limit erreicht ist, damit Mail weiter ankommt, und früher, wenn viel Mail kommt. Blöcke werden für den Monat gekauft, in dem sie gekauft werden. `GET /v1/usage` zeigt, wie viele Nachrichten gekauft wurden (`purchased_messages`).
+
+## Wer Ihre Mail lesen kann {#who-reads}
+
+Jede Person im Workspace kann **alle** Mails darin lesen, in jeder Inbox, und auch ein Viewer ist keine Ausnahme. Das schließt Anmeldecodes, Links zum Zurücksetzen von Passwörtern und alles andere ein, was eine Nachricht enthält. Inboxes kann eine einzelne Nachricht nicht vor einem Teil der Personen eines Workspace verbergen; was eine Person nicht sehen soll, gehört in einen anderen Workspace.
 
 ## Wie eine Inbox endet {#lifecycle}
 
@@ -136,7 +150,7 @@ Wählen Sie beim Erstellen den Scope: `admin` kann Inboxen anlegen, ändern, lee
 
 - **Es sendet nicht.** Es gibt keine API zum Senden und keine Relay-API. Eine Adresse, von der Mail ausgehen könnte, wäre ein Spam-Dienst.
 - **Es ist kein Archiv.** Eine Nachricht wird gelöscht, wenn die Aufbewahrung des Tarifs abläuft, und alles in einer Adresse verschwindet, wenn die Adresse gelöscht wird oder abläuft.
-- **Es leitet noch nicht weiter.** Eingehende Mail an eine URL weiterzuleiten, die Ihnen gehört, ist geplant, aber nicht umgesetzt.
+- **Es leitet noch nicht weiter.** Eingehende Mail an eine URL weiterzuleiten, die Ihnen gehört, ist umgesetzt, aber nicht eingeschaltet. Auf Produktion ist es nicht verfügbar.
 - **Es erfasst kein HTTP.** Eine Inbox empfängt ausschließlich Mail. Für Webhooks und andere HTTP-Requests nutzen Sie [Request Bins](/docs/product-bins), dessen URLs jeden an sie gesendeten Request aufzeichnen.
 
 ## Nächste Schritte {#next-steps}

@@ -2,7 +2,7 @@
 title: "Adressen und die Phrase"
 description: "Warum eine Wegwerf-Adresse Mail ohne ihre Phrase im Betreff ablehnt und wie sich Ablauf, Aufbewahrung und Löschung unterscheiden."
 publishedAt: 2026-08-18
-updatedAt: 2026-10-27
+updatedAt: 2026-12-28
 kind: concept
 ---
 
@@ -40,6 +40,8 @@ Das ist wichtiger, als es klingt. Die Alternative — annehmen und dann stillsch
 
 Abgewiesene Mail wird nie gespeichert und nie auf den Verbrauch angerechnet.
 
+Mail, die nur zu schnell kommt, wird nicht abgewiesen. Über der Rate pro Minute der Inbox bekommt der sendende Server eine vorläufige Antwort und versucht es später erneut; die Nachricht wird also zurückgestellt, nicht verloren.
+
 ## Drei Arten, wie eine Adresse endet {#lifecycle}
 
 Sie werden leicht verwechselt und verhalten sich unterschiedlich.
@@ -66,6 +68,8 @@ Zwei verschiedene Uhren, und sie zu verwechseln ist die übliche Ursache für �
 Die kürzere gewinnt. In einem Tarif mit 24 Stunden Aufbewahrung ist eine heute empfangene Nachricht morgen nicht mehr lesbar, auch wenn die Adresse selbst eine Woche lebt. Wenn die Adresse abläuft, verschwindet alles darin sofort, unabhängig von der Aufbewahrung.
 
 Gelöscht ist gelöscht. Es gibt kein Archiv und keine Wiederherstellung, daher schlägt ein Test, der Mail prüft, die älter ist als ihr Aufbewahrungsfenster, auf eine Weise fehl, die wie ein Zustellproblem aussieht, aber keines ist.
+
+Die Aufbewahrung steht fest, wenn eine Nachricht gespeichert wird. Ein größerer Tarif gilt für Mail, die nach dem Wechsel ankommt; er verlängert nicht die Zeit von Mail, die schon gespeichert ist.
 
 ## Adressen liegen auf einer eigenen Domain {#domain}
 
