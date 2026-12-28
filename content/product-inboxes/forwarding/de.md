@@ -91,7 +91,7 @@ Ihr Server hat 10 Sekunden zum Antworten, gezählt ab dem Verbindungsaufbau und 
 | Ihr Server | Was passiert |
 | --- | --- |
 | Antwortet `2xx` | Zugestellt. |
-| Antwortet mit einer Weiterleitung (`3xx`) | Fehlgeschlagen. Der Weiterleitung wird nicht gefolgt. Setzen Sie die Weiterleitungs-URL auf die endgültige Adresse. |
+| Antwortet mit einer Weiterleitung (`3xx`) | Sofort fehlgeschlagen und nicht erneut versucht. Der Weiterleitung wird nicht gefolgt. Setzen Sie die Weiterleitungs-URL auf die endgültige Adresse. |
 | Antwortet `408`, `429` oder `5xx`, ist nicht erreichbar oder läuft in ein Timeout | Erneut versucht, bis zu den Versuchen des Tarifs. |
 | Antwortet mit einem anderen `4xx` | Sofort fehlgeschlagen. Dieselbe Weiterleitung erneut zu senden würde an einem `400` oder `404` nichts ändern. |
 
@@ -108,6 +108,10 @@ Ein fehlgeschlagener Versuch wird 30 Sekunden später wiederholt, danach nach 2 
 | Custom | 5 | wie Pro | 43 Minuten nach dem ersten |
 
 Free hat keine Weiterleitung. Nach dem letzten Versuch bleibt die Weiterleitung fehlgeschlagen; die Nachricht liegt weiterhin in der Inbox.
+
+## Wer die Adresse setzt {#owner}
+
+Nur der **Owner** des Workspace kann die Weiterleitungs-URL setzen oder ändern und eine Pipeline speichern. Wer in die Inbox schreiben darf, kann die URL löschen, eine Pipeline entfernen oder eine pausierte Inbox fortsetzen. Ein Fortsetzen antwortet mit `409` `forward_url_changed`, wenn die URL zwischenzeitlich geändert wurde; lesen Sie die Inbox neu und versuchen Sie es erneut. Der Owner bekommt bei jedem Setzen, Ändern und Löschen eine E-Mail, die nur den Host nennt. Wer die Adresse nicht ändern darf, sieht den Host, nie die ganze URL.
 
 ## Nächste Schritte {#next-steps}
 

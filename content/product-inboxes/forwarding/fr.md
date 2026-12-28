@@ -91,7 +91,7 @@ Votre serveur a 10 secondes pour répondre, comptées depuis la connexion puis d
 | Votre serveur | Ce qui se passe |
 | --- | --- |
 | Répond `2xx` | Livré. |
-| Répond par une redirection (`3xx`) | Échoué. La redirection n’est pas suivie. Mettez l’adresse finale comme URL de transfert. |
+| Répond par une redirection (`3xx`) | Échoue tout de suite et n’est pas retenté. La redirection n’est pas suivie. Mettez l’adresse finale comme URL de transfert. |
 | Répond `408`, `429` ou `5xx`, est injoignable ou dépasse le délai | Retenté, jusqu’aux tentatives du plan. |
 | Répond par tout autre `4xx` | Échoue tout de suite. Renvoyer le même transfert ne changerait rien à un `400` ou à un `404`. |
 
@@ -108,6 +108,10 @@ Une tentative échouée est refaite 30 secondes plus tard, puis 2 minutes, 10 mi
 | Custom | 5 | comme Pro | 43 minutes après la première |
 
 Free n’a pas de transfert. Après la dernière tentative, le transfert reste échoué ; le message est toujours dans la boîte.
+
+## Qui fixe l’adresse {#owner}
+
+Seul le **propriétaire** du workspace peut définir ou déplacer l’URL de transfert et enregistrer un pipeline. Toute personne qui peut écrire dans la boîte peut effacer l’URL, retirer un pipeline ou reprendre une boîte en pause. Une reprise répond `409` `forward_url_changed` si l’URL a changé entre-temps ; relisez la boîte et réessayez. Le propriétaire reçoit un e-mail à chaque définition, changement et effacement, qui ne nomme que l’hôte. Les personnes qui ne peuvent pas changer l’adresse voient l’hôte, jamais l’URL complète.
 
 ## Pour aller plus loin {#next-steps}
 

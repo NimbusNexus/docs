@@ -91,7 +91,7 @@ Tu servidor tiene 10 segundos para responder, contados desde la conexión y otra
 | Tu servidor | Qué pasa |
 | --- | --- |
 | Responde `2xx` | Entregado. |
-| Responde con una redirección (`3xx`) | Fallido. La redirección no se sigue. Pon como URL de reenvío la dirección final. |
+| Responde con una redirección (`3xx`) | Falla de inmediato y no se reintenta. La redirección no se sigue. Pon como URL de reenvío la dirección final. |
 | Responde `408`, `429` o `5xx`, no es alcanzable o agota el tiempo | Se reintenta, hasta los intentos del plan. |
 | Responde con cualquier otro `4xx` | Falla de inmediato. Enviar el mismo reenvío otra vez no cambiaría un `400` ni un `404`. |
 
@@ -108,6 +108,10 @@ Un intento fallido se repite 30 segundos después, luego 2 minutos, 10 minutos y
 | Custom | 5 | igual que Pro | 43 minutos después del primero |
 
 Free no tiene reenvío. Tras el último intento el reenvío queda fallido; el mensaje sigue en el inbox.
+
+## Quién fija la dirección {#owner}
+
+Solo el **propietario** del workspace puede fijar o cambiar la URL de reenvío y guardar un pipeline. Quien pueda escribir en el inbox puede borrar la URL, quitar un pipeline o reanudar un inbox en pausa. Reanudar responde `409` `forward_url_changed` si la URL cambió entretanto; vuelve a leer el inbox y reintenta. El propietario recibe un correo en cada fijación, cambio y borrado, con solo el host. Quien no puede cambiar la dirección ve el host, nunca la URL completa.
 
 ## Siguientes pasos {#next-steps}
 

@@ -91,7 +91,7 @@ Your server has 10 seconds to answer, counted from the connection and again from
 | Your server | What happens |
 | --- | --- |
 | Answers `2xx` | Delivered. |
-| Answers with a redirect (`3xx`) | Failed. The redirect is not followed. Set the forward URL to the final address. |
+| Answers with a redirect (`3xx`) | Failed at once, and not tried again. The redirect is not followed. Set the forward URL to the final address. |
 | Answers `408`, `429` or `5xx`, can't be reached, or times out | Tried again, up to the plan's attempts. |
 | Answers any other `4xx` | Failed at once. Sending the same forward again would not change a `400` or a `404`. |
 
@@ -108,6 +108,10 @@ A failed attempt is tried again 30 seconds later, then 2 minutes, 10 minutes and
 | Custom | 5 | the same as Pro | 43 minutes after the first |
 
 Free has no forwarding. After the last attempt the forward stays failed; the message is still in the inbox.
+
+## Who sets the address {#owner}
+
+Only the workspace **owner** can set or move the forward URL, and save a pipeline. Anyone who can write to the inbox can clear the URL, remove a pipeline, or resume a paused inbox. A resume answers `409` `forward_url_changed` if the URL moved in between; read the inbox again and retry. The owner gets an email at each set, change and clear, naming the host only. People who can't change the address see the host, never the full URL.
 
 ## What's next {#next-steps}
 
