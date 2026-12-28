@@ -91,7 +91,7 @@ O seu servidor tem 10 segundos para responder, contados a partir da conexão e d
 | O seu servidor | O que acontece |
 | --- | --- |
 | Responde `2xx` | Entregue. |
-| Responde com um redirecionamento (`3xx`) | Falhou. O redirecionamento não é seguido. Defina a URL de encaminhamento como o endereço final. |
+| Responde com um redirecionamento (`3xx`) | Falha na hora e não é tentado de novo. O redirecionamento não é seguido. Defina a URL de encaminhamento como o endereço final. |
 | Responde `408`, `429` ou `5xx`, não é alcançado ou estoura o tempo | Tentado de novo, até as tentativas do plano. |
 | Responde qualquer outro `4xx` | Falha na hora. Enviar o mesmo encaminhamento de novo não mudaria um `400` nem um `404`. |
 
@@ -108,6 +108,10 @@ Uma tentativa que falha é repetida 30 segundos depois, depois 2 minutos, 10 min
 | Custom | 5 | igual ao Pro | 43 minutos depois da primeira |
 
 O Free não tem encaminhamento. Depois da última tentativa o encaminhamento continua como falho; a mensagem continua na caixa de entrada.
+
+## Quem define o endereço {#owner}
+
+Só o **proprietário** do workspace pode definir ou mudar a URL de encaminhamento e salvar um pipeline. Quem pode escrever na caixa de entrada pode limpar a URL, remover um pipeline ou retomar uma caixa pausada. Retomar responde `409` `forward_url_changed` se a URL mudou nesse meio-tempo; leia a caixa de novo e tente outra vez. O proprietário recebe um e-mail a cada definição, mudança e limpeza, citando só o host. Quem não pode mudar o endereço vê o host, nunca a URL completa.
 
 ## Próximos passos {#next-steps}
 
