@@ -2,7 +2,7 @@
 title: "Endereços e a frase"
 description: "Por que um endereço descartável recusa e-mails sem a frase no assunto e como expiração, retenção e exclusão se diferenciam."
 publishedAt: 2026-08-18
-updatedAt: 2026-10-27
+updatedAt: 2026-12-28
 kind: concept
 ---
 
@@ -40,6 +40,8 @@ Isso importa mais do que parece. A alternativa — aceitar e depois descartar em
 
 Os e-mails recusados nunca são armazenados e nunca contam para o uso.
 
+E-mail que só é rápido demais não é recusado. Acima da taxa por minuto da caixa de entrada, o servidor de envio recebe uma resposta temporária e tenta de novo mais tarde; a mensagem é adiada, não perdida.
+
 ## Três formas de um endereço terminar {#lifecycle}
 
 Elas são fáceis de confundir e se comportam de formas diferentes.
@@ -66,6 +68,8 @@ São dois relógios diferentes, e confundi-los é a causa habitual de "minha men
 O menor dos dois prevalece. Em um plano com retenção de 24 horas, uma mensagem recebida hoje fica ilegível amanhã, mesmo que o próprio endereço viva por uma semana. Quando o endereço expira, tudo o que há nele é excluído de uma vez, independentemente da retenção.
 
 A exclusão é real. Não há arquivo nem como desfazer uma exclusão, então um teste que faz asserções sobre e-mails mais antigos que a janela de retenção vai falhar de um jeito que parece um problema de entrega, mas não é.
+
+A retenção é fixada quando uma mensagem é armazenada. Um plano maior vale para o e-mail que chega depois da mudança; ele não alonga o tempo do e-mail que já está armazenado.
 
 ## Os endereços ficam em um domínio próprio {#domain}
 

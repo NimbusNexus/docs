@@ -2,7 +2,7 @@
 title: "Inboxes"
 description: "Des adresses e-mail jetables pour vos tests — créez-en une, pointez-y le système testé et lisez ce qui arrive dans la console ou via l’API."
 publishedAt: 2026-08-18
-updatedAt: 2026-10-27
+updatedAt: 2026-12-28
 kind: concept
 ---
 
@@ -48,6 +48,8 @@ Le courrier est refusé à l’entrée plutôt qu’accepté puis caché. Un mes
 
 Tout le reste est refusé pendant la conversation SMTP : le serveur d’envoi en est informé et génère le bounce. Un message refusé n’est jamais stocké et n’est jamais décompté de votre consommation.
 
+Un courrier qui arrive plus vite que le débit de la boîte (**Courriers acceptés par minute et par boîte** dans [Limites par plan](#limits)) n’est pas refusé. Il est différé par une réponse temporaire, et le serveur d’envoi réessaie plus tard, comme le font les serveurs de messagerie. Il n’est pas perdu : il est stocké quand la nouvelle tentative passe.
+
 Le courrier accepté est nettoyé avant stockage : le HTML passe par un filtre de nettoyage à liste d’autorisation, et la console l’affiche dans un cadre isolé, avec les images distantes bloquées jusqu’à ce que vous les demandiez. N’importe qui peut écrire à une adresse jetable : le contenu est donc traité comme rédigé par un attaquant.
 
 ## Limites par plan {#limits}
@@ -69,6 +71,18 @@ Les limites de taille sont les mêmes sur tous les plans :
 | Un e-mail | 5 MiB. Un courrier plus grand est refusé, jamais tronqué. |
 | Corps texte ou HTML | 256K caractères de chacun sont conservés ; le reste est coupé et le message est marqué `truncated: true`. |
 | Pièces jointes | Le nom, le type de contenu, la taille et l’empreinte sont conservés. Le fichier lui-même n’est stocké sur aucun plan. |
+
+La rétention est fixée au moment où un message est stocké. Un plan supérieur s’applique au courrier qui arrive après le changement ; il ne prolonge pas la durée du courrier déjà stocké.
+
+## Ce qui compte comme un message, et le crédit {#usage}
+
+Chaque **destinataire** d’un courrier compte pour un message. Un e-mail envoyé à trois de vos boîtes à la fois est stocké trois fois et compte pour trois dans **Messages par mois**.
+
+Quand un workspace a épuisé son quota mensuel, le courrier est refusé. Pour éviter d’en arriver là, un workspace qui utilise du crédit en achète automatiquement : **un bloc de 1,000 messages pour 1 $**. Le bloc suivant est acheté **avant** que la limite soit atteinte, pour que le courrier continue d’arriver, et plus tôt quand le courrier arrive vite. Les blocs sont achetés pour le mois où ils sont achetés. `GET /v1/usage` indique combien de messages ont été achetés (`purchased_messages`).
+
+## Qui peut lire votre courrier {#who-reads}
+
+Toutes les personnes du workspace peuvent lire **tout** son courrier, dans chaque boîte, et un viewer ne fait pas exception. Cela comprend les codes de connexion, les liens de réinitialisation de mot de passe et tout ce que contient un message. Inboxes ne peut pas cacher un message à une partie des personnes d’un workspace ; ce qu’une personne ne doit pas voir va dans un autre workspace.
 
 ## Comment une boîte prend fin {#lifecycle}
 
@@ -136,7 +150,7 @@ Choisissez la portée à la création : `admin` peut créer, modifier, vider et 
 
 - **Il n’envoie pas.** Il n’y a pas d’API d’envoi ni de relais. Une adresse capable d’émettre du courrier serait un service de spam.
 - **Ce n’est pas une archive.** Un message est supprimé à la fin de la rétention du plan, et tout le contenu d’une adresse disparaît quand l’adresse est supprimée ou expire.
-- **Il ne transfère pas encore.** Le transfert de ce qui arrive vers une URL qui vous appartient est prévu, mais pas implémenté.
+- **Il ne transfère pas encore.** Le transfert de ce qui arrive vers une URL qui vous appartient est implémenté, mais pas activé. Il n’est pas disponible en production.
 - **Il ne capture pas le HTTP.** Une boîte ne reçoit que du courrier. Pour les webhooks et les autres requêtes HTTP, utilisez [Request Bins](/docs/product-bins), dont les URL enregistrent toute requête qui leur est envoyée.
 
 ## Étapes suivantes {#next-steps}
