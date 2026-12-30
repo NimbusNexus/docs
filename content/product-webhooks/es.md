@@ -2,7 +2,7 @@
 title: "Webhooks"
 description: "La plataforma de webhooks gestionada — publica un evento una vez y nosotros firmamos, reintentamos y reenviamos cada entrega a tus suscriptores."
 publishedAt: 2026-08-05
-updatedAt: 2026-11-06
+updatedAt: 2026-12-30
 kind: concept
 ---
 
@@ -14,7 +14,7 @@ NimbusNexus Webhooks es un producto independiente para enviar webhooks a *tus* s
 
 ## Para qué sirve {#what-for}
 
-Gestionar tú mismo la entrega de webhooks parece fácil hasta que deja de serlo. La entrega en sí es un POST — el trabajo es todo lo que la rodea: firmar para que los suscriptores puedan fiarse del payload, reintentar sin saturar un endpoint que ya está caído, mantener un cuerpo idéntico byte a byte entre reintentos para que las firmas sigan siendo válidas, desactivar los endpoints que llevan una semana fallando y dar a soporte una forma de responder "¿se envió?" con pruebas.
+Gestionar tú mismo la entrega de webhooks parece fácil hasta que deja de serlo. La entrega en sí es un POST — el trabajo es todo lo que la rodea: firmar para que los suscriptores puedan fiarse del payload, reintentar sin saturar un endpoint que ya está caído, mantener un cuerpo idéntico byte a byte entre reintentos para que las firmas sigan siendo válidas, desactivar los endpoints que llevan días fallando y dar a soporte una forma de responder "¿se envió?" con pruebas.
 
 Este producto es esa maquinaria que lo rodea. También recibe en el otro sentido — las [fuentes](/docs/product-webhooks/sources) aceptan webhooks de Stripe, GitHub o cualquier otro que firme sus payloads — así que un solo sistema gestiona los dos lados de tu tráfico de webhooks.
 
@@ -33,7 +33,7 @@ Este producto es esa maquinaria que lo rodea. También recibe en el otro sentido
 | **Tipo de evento** | Una entrada del catálogo de nombres de tipo, con un JSON Schema opcional. Consulta [Tipos de evento](/docs/product-webhooks/event-types). |
 | **Secreto de firma** | Secreto propio de cada endpoint con el que se firma con HMAC cada entrega. Se muestra **una sola vez**, al crearlo. |
 
-Al publicar un evento, se compara con todos los endpoints activados cuyas suscripciones cubren ese tipo, y se crea una entrega por cada coincidencia. Si el workspace exige la [verificación de endpoints](/docs/product-webhooks/endpoint-verification), solo cuentan los endpoints verificados.
+Al publicar un evento, se compara con todos los endpoints cuyas suscripciones cubren ese tipo, y se crea una entrega por cada coincidencia; las de un endpoint desactivado esperan hasta que lo actives. Si el workspace exige la [verificación de endpoints](/docs/product-webhooks/endpoint-verification), solo cuentan los endpoints verificados.
 
 Sobre eso funcionan dos contadores, y la diferencia importa cuando eliges un plan. Una publicación es siempre un **evento**, y ese recuento, que no depende del reparto, es lo que `GET /v1/usage` muestra como `messages_used`. Pero la cuota mensual que **se aplica** cuenta *entregas* — una por cada endpoint que coincide — y por eso repartir un solo evento entre diez endpoints consume diez. El contador por evento se registra y pasará a ser la unidad de facturación; la cuota de entregas es el tope que de verdad rechaza una publicación hoy.
 
@@ -41,9 +41,9 @@ Sobre eso funcionan dos contadores, y la diferencia importa cuando eliges un pla
 
 - **El cuerpo se construye una sola vez.** El sobre se serializa al publicar y se guarda byte a byte, así que cada reintento envía bytes idénticos. Cada *intento* se vuelve a firmar con un timestamp nuevo, lo que permite a tus suscriptores aplicar una ventana de replay estricta sin que una entrega que llega una hora más tarde falle la verificación.
 - **Al menos una vez.** Los reintentos son reales; el mismo evento puede llegar dos veces. Deduplica por el id del evento, que viaja tanto en el cuerpo como en la cabecera `X-Webhook-Event-Id`.
-- **Los reintentos se espacian.** Las entregas fallidas se reintentan con backoff exponencial hasta el `max_attempts` del endpoint. Un endpoint puede llevar un `retry_schedule` personalizado — una lista explícita de esperas en segundos — cuando la curva por defecto no le va bien al otro extremo.
+- **Los reintentos se espacian.** Las entregas fallidas se vuelven a intentar tras esperas cada vez más largas, [de 5 segundos a 10 horas](/docs/product-webhooks/deliveries#retries), hasta el `max_attempts` del endpoint. Un endpoint puede llevar un `retry_schedule` personalizado — una lista explícita de esperas en segundos — cuando la curva por defecto no le va bien al otro extremo.
 - **Las entregas agotadas se guardan, no se descartan.** Van a la cola dead-letter, donde puedes filtrarlas y reenviarlas en bloque cuando el receptor esté sano.
-- **Los endpoints que fallan de forma persistente se desactivan** automáticamente, y se registra el motivo. Enviamos un [webhook operativo](/docs/product-webhooks/deliveries#operational) `endpoint.disabled` a los endpoints operativos del workspace, así que suscribe uno para enterarte. Volver a activarlos es una acción explícita.
+- **Los endpoints que fallan de forma persistente se desactivan** automáticamente, [tras 5 días en los que todo ha fallado](/docs/product-webhooks/deliveries#auto-disable), y se registra el motivo. Mientras están desactivados, sus entregas esperan. Enviamos un [webhook operativo](/docs/product-webhooks/deliveries#operational) `endpoint.disabled` a los endpoints operativos del workspace, así que suscribe uno para enterarte. Volver a activarlos es una acción explícita, y envía lo que esperaba.
 
 ## Cómo orientarte en la consola {#console}
 

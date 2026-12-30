@@ -2,7 +2,7 @@
 title: Webhooks
 description: The managed webhook platform — publish an event once, and we sign, retry, and replay every delivery to your subscribers.
 publishedAt: 2026-08-05
-updatedAt: 2026-11-06
+updatedAt: 2026-12-30
 kind: concept
 ---
 
@@ -14,7 +14,7 @@ NimbusNexus Webhooks is a standalone product for sending webhooks to *your* subs
 
 ## What it is for {#what-for}
 
-Running webhook delivery yourself looks easy until it isn't. The delivery itself is a POST — the work is everything around it: signing so subscribers can trust the payload, retrying without hammering an endpoint that is already down, keeping a byte-identical body across retries so signatures stay valid, disabling endpoints that have been failing for a week, and giving support a way to answer "did you send it?" with evidence.
+Running webhook delivery yourself looks easy until it isn't. The delivery itself is a POST — the work is everything around it: signing so subscribers can trust the payload, retrying without hammering an endpoint that is already down, keeping a byte-identical body across retries so signatures stay valid, disabling endpoints that have been failing for days, and giving support a way to answer "did you send it?" with evidence.
 
 This product is that surrounding machinery. It also receives in the other direction — [sources](/docs/product-webhooks/sources) take webhooks from Stripe, GitHub, or anything else that signs its payloads — so a single system handles both sides of your webhook traffic.
 
@@ -33,7 +33,7 @@ This product is that surrounding machinery. It also receives in the other direct
 | **Event type** | An entry in the catalog of type names, with an optional JSON Schema. See [Event types](/docs/product-webhooks/event-types). |
 | **Signing secret** | Per-endpoint secret used to HMAC-sign every delivery. Shown **once**, at creation. |
 
-Publishing an event matches it against every enabled endpoint whose subscriptions cover that type, and creates one delivery per match. Where the workspace requires [endpoint verification](/docs/product-webhooks/endpoint-verification), only verified endpoints count.
+Publishing an event matches it against every endpoint whose subscriptions cover that type, and creates one delivery per match; a disabled endpoint's deliveries wait until you enable it. Where the workspace requires [endpoint verification](/docs/product-webhooks/endpoint-verification), only verified endpoints count.
 
 Two meters run over that, and the difference matters when you size a plan. One publish is always one **event**, and that fan-out-neutral count is what `GET /v1/usage` reports as `messages_used`. But the **enforced** monthly quota counts *deliveries* — one per matching endpoint — so fanning a single event out to ten endpoints consumes ten. The per-event meter is recorded and will become the billing unit; the delivery quota is the ceiling that actually rejects a publish today.
 
@@ -41,9 +41,9 @@ Two meters run over that, and the difference matters when you size a plan. One p
 
 - **The body is built once.** The envelope is serialized at publish time and stored byte-for-byte, so every retry ships identical bytes. Each *attempt* is re-signed with a fresh timestamp, which lets your subscribers enforce a tight replay window without a delivery that succeeds an hour later failing verification.
 - **At-least-once.** Retries are real; the same event can arrive twice. Deduplicate on the event id, which travels in both the body and the `X-Webhook-Event-Id` header.
-- **Retries back off.** Failed deliveries retry with exponential backoff up to the endpoint's `max_attempts`. An endpoint can carry a custom `retry_schedule` — an explicit list of delays in seconds — when the default curve doesn't suit the far end.
+- **Retries back off.** Failed deliveries are tried again after growing pauses, [from 5 seconds up to 10 hours](/docs/product-webhooks/deliveries#retries), until the endpoint's `max_attempts` is reached. An endpoint can carry a custom `retry_schedule` — an explicit list of delays in seconds — when the default curve doesn't suit the far end.
 - **Exhausted deliveries are kept, not dropped.** They land in the dead-letter queue, where you can filter and replay them in bulk once the receiver is healthy.
-- **Persistently failing endpoints are disabled** automatically, with the reason recorded. We send an `endpoint.disabled` [operational webhook](/docs/product-webhooks/deliveries#operational) to the workspace's operational endpoints, so subscribe one to hear about it. Re-enabling is explicit.
+- **Persistently failing endpoints are disabled** automatically, [after 5 days of nothing but failures](/docs/product-webhooks/deliveries#auto-disable), with the reason recorded. While they are disabled, their deliveries wait. We send an `endpoint.disabled` [operational webhook](/docs/product-webhooks/deliveries#operational) to the workspace's operational endpoints, so subscribe one to hear about it. Re-enabling is explicit, and sends what waited.
 
 ## Finding your way around the console {#console}
 

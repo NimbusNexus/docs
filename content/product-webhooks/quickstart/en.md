@@ -2,7 +2,7 @@
 title: Webhooks quickstart
 description: Register an endpoint, publish an event, and verify the signed delivery — three requests and a handler.
 publishedAt: 2026-08-05
-updatedAt: 2026-10-19
+updatedAt: 2026-12-30
 kind: quickstart
 ---
 
@@ -135,7 +135,7 @@ def handle(request):
 
     # 3. Only now is the payload trustworthy.
     process(request.json())
-    return Response(status_code=200)          # 2xx = delivered; anything else retries
+    return Response(status_code=200)          # 2xx = delivered; 410 = gone for good; else retried
 ```
 
 Signing the raw bytes rather than a re-encoded object is the detail that trips people up: parsing and re-serializing JSON reorders keys and changes whitespace, and the signature is over the bytes we sent. Read the body once, keep it, verify, then parse.
@@ -145,16 +145,18 @@ The full contract — every header, and why each rule exists — is in [Signatur
 ## 4. Confirm it landed {#confirm}
 
 ```bash
-curl -s "{{WEBHOOKS_BASE_URL}}/v1/deliveries?status=dead" \
+curl -s "{{WEBHOOKS_BASE_URL}}/v1/deliveries?limit=1" \
   -H "Authorization: Bearer $ADMIN_KEY"
 ```
 
-An empty `items` array means nothing has exhausted its retries. If your handler was down during step 2, the delivery will be here — fix the handler, then replay it:
+This is your newest delivery. Its `status` is `sent` once your handler has answered 2xx. If the handler was down during step 2, it is `failed`, and we [keep trying](/docs/product-webhooks/deliveries#retries): after 5 seconds, 5 minutes, 30 minutes and so on, so the delivery arrives by itself once the handler is back. To have it sent right away, redeliver it:
 
 ```bash
 curl -sX POST {{WEBHOOKS_BASE_URL}}/v1/deliveries/dlv_456/redeliver \
   -H "Authorization: Bearer $ADMIN_KEY"
 ```
+
+After its last attempt, on Free about 2.5 hours after the first, a delivery is `dead` and waits in the dead-letter queue (`?status=dead`) until you redeliver it.
 
 ## What's next {#next-steps}
 

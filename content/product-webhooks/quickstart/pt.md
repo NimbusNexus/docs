@@ -2,7 +2,7 @@
 title: "Início rápido de Webhooks"
 description: "Registre um endpoint, publique um evento e verifique a entrega assinada — três requisições e um handler."
 publishedAt: 2026-08-05
-updatedAt: 2026-10-19
+updatedAt: 2026-12-30
 kind: quickstart
 ---
 
@@ -135,7 +135,7 @@ def handle(request):
 
     # 3. Only now is the payload trustworthy.
     process(request.json())
-    return Response(status_code=200)          # 2xx = delivered; anything else retries
+    return Response(status_code=200)          # 2xx = delivered; 410 = gone for good; else retried
 ```
 
 Assinar os bytes brutos, e não um objeto recodificado, é o detalhe que mais confunde as pessoas: interpretar e serializar o JSON de novo reordena as chaves e muda os espaços em branco, e a assinatura é sobre os bytes que enviamos. Leia o corpo uma vez, guarde-o, verifique e só então interprete-o.
@@ -145,16 +145,18 @@ O contrato completo — todos os headers e o motivo de cada regra — está em [
 ## 4. Confirmar a entrega {#confirm}
 
 ```bash
-curl -s "{{WEBHOOKS_BASE_URL}}/v1/deliveries?status=dead" \
+curl -s "{{WEBHOOKS_BASE_URL}}/v1/deliveries?limit=1" \
   -H "Authorization: Bearer $ADMIN_KEY"
 ```
 
-Um array `items` vazio significa que nada esgotou as retentativas. Se o seu handler estava fora do ar durante o passo 2, a entrega vai estar aqui — corrija o handler e depois reenvie-a:
+Esta é a sua entrega mais recente. O `status` dela é `sent` assim que o seu handler responde 2xx. Se o handler estava fora do ar durante o passo 2, o status é `failed`, e nós [continuamos tentando](/docs/product-webhooks/deliveries#retries): depois de 5 segundos, 5 minutos, 30 minutos e assim por diante, então a entrega chega sozinha quando o handler volta. Para que ela seja enviada na hora, reenvie-a:
 
 ```bash
 curl -sX POST {{WEBHOOKS_BASE_URL}}/v1/deliveries/dlv_456/redeliver \
   -H "Authorization: Bearer $ADMIN_KEY"
 ```
+
+Depois da última tentativa, no Free cerca de 2,5 horas depois da primeira, uma entrega fica `dead` e espera na dead-letter queue (`?status=dead`) até você reenviá-la.
 
 ## Próximos passos {#next-steps}
 

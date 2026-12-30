@@ -2,7 +2,7 @@
 title: "Transformations"
 description: "Filtrez, allégez, remodelez chaque livraison ou ajoutez-y des justificatifs d’identité avant sa signature et son envoi : avec un pipeline d’étapes déclaratives sur tous les plans, ou un script JavaScript sur les plans payants."
 publishedAt: 2026-10-30
-updatedAt: 2026-11-11
+updatedAt: 2026-12-30
 kind: concept
 ---
 
@@ -30,7 +30,7 @@ Une transformation est l’un ou l’autre, et son type est fixé à sa créatio
 
 Sur Free, créer ou tester un script est refusé avec `402 not_entitled`. Un espace de travail qui quitte son plan payant conserve ses scripts et peut toujours les renommer, les mettre en pause, les détacher et les supprimer, mais pas enregistrer de nouveau code, ni en tester ou en relancer un ; les livraisons vers un endpoint qui en exécute un attendent que le plan inclue de nouveau les scripts, ou que vous le détachiez. Les pipelines continuent de s’exécuter sur n’importe quel plan.
 
-Les scripts dépendent d’un service de sandbox qui leur est propre ; les pipelines, non. Tant que les scripts sont désactivés, la console l’indique, `GET /v1/plan` renvoie `transformations_available: false`, et les livraisons vers un endpoint qui exécute un script attendent. Si la sandbox ne peut pas prendre un script à un moment donné, enregistrer ou tester un script répond `503 unavailable` et rien n’est enregistré, et la tentative d’une livraison échoue avec un message qui le dit, puis est réessayée selon le calendrier habituel.
+Les scripts dépendent d’un service de sandbox qui leur est propre ; les pipelines, non. Tant que les scripts sont désactivés, la console l’indique, `GET /v1/plan` renvoie `transformations_available: false`, et les livraisons vers un endpoint qui exécute un script attendent. Si la sandbox ne peut pas prendre un script à un moment donné, enregistrer ou tester un script répond `503 unavailable` et rien n’est enregistré, et une livraison attend (`"held": true`) sans consommer de tentative, puis part d’elle-même au plus tard environ deux minutes après le retour de la sandbox.
 
 `GET /v1/plan` indique aussi ce que comprend votre plan : `pipelines` vaut `true` sur tous les plans, et `transformations` vaut `true` quand il comprend les scripts. Les exécutions des deux types sont comptées, pas facturées ; `transformation_runs` donne le nombre de ce mois.
 
@@ -373,7 +373,7 @@ Un script échoue quand il lève une exception, manque de temps ou de mémoire, 
 
 Nous n’envoyons jamais l’événement non transformé à la place : le récepteur peut être un tiers à qui la transformation sert justement à ne pas transmettre certaines données.
 
-Chaque exécution en échec est imputée à la transformation, comme les livraisons en échec le sont à un endpoint, et une exécution qui envoie ou abandonne met fin à la série. Après 20 échecs d’affilée, la transformation est désactivée (**turned off after failures** dans la console, `auto_disabled` dans l’API), les livraisons de ses endpoints attendent, et nous envoyons un e-mail au propriétaire de l’espace de travail ainsi qu’un [webhook opérationnel](/docs/product-webhooks/deliveries#operational) `transformation.disabled`. Corrigez-la, testez-la et relancez-la avec **Resume**, ou envoyez `PATCH /v1/transformations/{id}` avec `{"status": "enabled"}` : les livraisons en attente partent, et celles passées dans la dead-letter queue peuvent être [relivrées](/docs/product-webhooks/deliveries#replay).
+Chaque exécution en échec est imputée à la transformation, et une exécution qui envoie ou abandonne met fin à la série. Après 20 échecs d’affilée, la transformation est désactivée (**turned off after failures** dans la console, `auto_disabled` dans l’API), les livraisons de ses endpoints attendent, et nous envoyons un e-mail au propriétaire de l’espace de travail ainsi qu’un [webhook opérationnel](/docs/product-webhooks/deliveries#operational) `transformation.disabled`. Corrigez-la, testez-la et relancez-la avec **Resume**, ou envoyez `PATCH /v1/transformations/{id}` avec `{"status": "enabled"}` : les livraisons en attente partent, et celles passées dans la dead-letter queue peuvent être [relivrées](/docs/product-webhooks/deliveries#replay).
 
 ## Limites {#limits}
 

@@ -2,7 +2,7 @@
 title: "Signaturprüfung"
 description: "Die Signaturspezifikation für zugestellte Webhooks — Header, HMAC-Konstruktion und die drei Regeln für die Prüfung."
 publishedAt: 2026-08-05
-updatedAt: 2026-08-05
+updatedAt: 2026-12-30
 kind: concept
 ---
 
@@ -78,7 +78,7 @@ def verify(secret: str, raw_body: bytes, signature: str, timestamp: str) -> bool
 
 ## Antworten {#responding}
 
-Geben Sie `2xx` zurück, und wir betrachten die Zustellung als erfolgt. Alles andere — oder keine Antwort innerhalb des Timeouts — zählt als Fehlschlag und geht in den Retry-Zeitplan.
+Geben Sie `2xx` zurück, und wir betrachten die Zustellung als erfolgt. `410 Gone` beendet sie sofort und [deaktiviert den Endpoint](/docs/product-webhooks/deliveries#auto-disable). Alles andere — oder keine Antwort innerhalb des Timeouts — zählt als Fehlschlag und geht in den [Retry-Zeitplan](/docs/product-webhooks/deliveries#retries).
 
 Bestätigen Sie schnell und erledigen Sie die Arbeit danach. Ein Handler, der vor der Antwort einen langsamen Job abschließt, hält die Zustellung offen, und wenn er den Timeout überschreitet, wird die Arbeit erledigt *und* die Zustellung wiederholt — und Sie haben genau das Duplikat, das Sie vermeiden wollten. Stellen Sie die Arbeit in eine Warteschlange, geben Sie `200` zurück und verarbeiten Sie sie getrennt davon.
 
@@ -94,6 +94,8 @@ curl -sX POST {{WEBHOOKS_BASE_URL}}/v1/endpoints/ep_3f9a/rotate-secret \
 Das neue Secret wird einmal zurückgegeben. Sie müssen in Ihrem Handler **nicht** mit zwei Secrets arbeiten: Etwa 24 Stunden lang nach einer Rotation signieren wir jede Zustellung sowohl mit dem neuen als auch mit dem vorherigen Secret und senden beide Tokens in einem Header, `sha256=<new>,sha256=<previous>`. Ein Prüfer, der [Regel 2](#rules) befolgt und jedes Token prüft, funktioniert die ganze Zeit weiter, egal welches Secret er hat, sodass Sie sofort auf das neue umstellen können.
 
 Daraus folgt die Falle: Ein Prüfer, der den gesamten Header-Wert vergleicht, funktioniert bis zur ersten Rotation einwandfrei und weist dann einen Tag lang alles ab. Wenn Sie rotieren und massenhaft Zustellungen bei der Prüfung scheitern, prüfen Sie zuerst diesen Vergleich.
+
+Es wird nur ein vorheriges Secret aufbewahrt, deshalb wird eine zweite Rotation innerhalb dieser 24 Stunden mit `409 rotation_in_progress` abgewiesen; `details.overlap_ends_at` sagt, ab wann die nächste möglich ist. Um trotzdem zu rotieren, etwa weil das alte Secret bekannt geworden ist, hängen Sie `?force=true` an: Das ältere Secret wird sofort verworfen, und ein Handler, der nur dieses kennt, weist von da an jede Zustellung ab.
 
 ## Nächste Schritte {#next-steps}
 

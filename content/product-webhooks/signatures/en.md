@@ -2,7 +2,7 @@
 title: Signature verification
 description: The signing contract for delivered webhooks — headers, the HMAC construction, and the three rules for checking it.
 publishedAt: 2026-08-05
-updatedAt: 2026-08-05
+updatedAt: 2026-12-30
 kind: concept
 ---
 
@@ -78,7 +78,7 @@ def verify(secret: str, raw_body: bytes, signature: str, timestamp: str) -> bool
 
 ## Responding {#responding}
 
-Return a `2xx` and we consider the delivery made. Anything else — or no response within the timeout — counts as a failure and enters the retry schedule.
+Return a `2xx` and we consider the delivery made. `410 Gone` ends it at once and [disables the endpoint](/docs/product-webhooks/deliveries#auto-disable). Anything else — or no response within the timeout — counts as a failure and enters the [retry schedule](/docs/product-webhooks/deliveries#retries).
 
 Acknowledge fast and do the work afterwards. A handler that finishes a slow job before returning holds the delivery open, and if it exceeds the timeout the work happens *and* the delivery retries, giving you the duplicate you were trying to avoid. Queue it, return `200`, process out of band.
 
@@ -94,6 +94,8 @@ curl -sX POST {{WEBHOOKS_BASE_URL}}/v1/endpoints/ep_3f9a/rotate-secret \
 The new secret is returned once. You do **not** need to run two secrets in your handler: for roughly 24 hours after a rotation we sign each delivery with both the new and the previous secret and send both tokens in one header, `sha256=<new>,sha256=<previous>`. A verifier that follows [rule 2](#rules) and checks every token keeps working throughout, whichever secret it holds, so you can switch to the new one immediately.
 
 The corollary is the trap: a verifier that compares the whole header value works fine right up until the first rotation, then rejects everything for a day. If you rotate and deliveries start failing verification in bulk, that comparison is the first thing to check.
+
+Only one previous secret is kept, so a second rotation within those 24 hours is refused with `409 rotation_in_progress`; its `details.overlap_ends_at` says when the next one is possible. To rotate anyway, for example because the old secret has leaked, add `?force=true`: the older secret is dropped at once, and a handler that knows only that one rejects every delivery from then on.
 
 ## What's next {#next-steps}
 

@@ -2,7 +2,7 @@
 title: "Швидкий старт Webhooks"
 description: "Зареєструйте ендпоінт, опублікуйте подію й перевірте підписану доставку — три запити й обробник."
 publishedAt: 2026-08-05
-updatedAt: 2026-10-19
+updatedAt: 2026-12-30
 kind: quickstart
 ---
 
@@ -135,7 +135,7 @@ def handle(request):
 
     # 3. Only now is the payload trustworthy.
     process(request.json())
-    return Response(status_code=200)          # 2xx = delivered; anything else retries
+    return Response(status_code=200)          # 2xx = delivered; 410 = gone for good; else retried
 ```
 
 Підпис сирих байтів, а не повторно закодованого обʼєкта, — деталь, на якій часто спотикаються: розбір і повторна серіалізація JSON змінюють порядок ключів і пробіли, а підпис обчислено саме по тих байтах, які надіслали ми. Прочитайте тіло один раз, збережіть його, перевірте, а потім розбирайте.
@@ -145,16 +145,18 @@ def handle(request):
 ## 4. Переконайтеся, що доставка дійшла {#confirm}
 
 ```bash
-curl -s "{{WEBHOOKS_BASE_URL}}/v1/deliveries?status=dead" \
+curl -s "{{WEBHOOKS_BASE_URL}}/v1/deliveries?limit=1" \
   -H "Authorization: Bearer $ADMIN_KEY"
 ```
 
-Порожній масив `items` означає, що жодна доставка не вичерпала повторів. Якщо ваш обробник не працював під час кроку 2, доставка буде тут: виправте обробник, а потім переграйте її:
+Це ваша найновіша доставка. Її `status` стає `sent`, щойно ваш обробник відповів 2xx. Якщо обробник не працював під час кроку 2, статус буде `failed`, і ми [пробуємо далі](/docs/product-webhooks/deliveries#retries): через 5 секунд, 5 хвилин, 30 хвилин і так далі, тож доставка надійде сама, коли обробник запрацює. Щоб її було надіслано одразу, повторно доставте її:
 
 ```bash
 curl -sX POST {{WEBHOOKS_BASE_URL}}/v1/deliveries/dlv_456/redeliver \
   -H "Authorization: Bearer $ADMIN_KEY"
 ```
+
+Після останньої спроби, на Free приблизно через 2,5 години після першої, доставка отримує стан `dead` і чекає в dead-letter черзі (`?status=dead`), доки ви не доставите її повторно.
 
 ## Що далі {#next-steps}
 

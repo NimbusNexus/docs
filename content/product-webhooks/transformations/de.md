@@ -2,7 +2,7 @@
 title: "Transformationen"
 description: "Jede Zustellung filtern, kürzen, umformen oder mit Credentials versehen, bevor sie signiert und gesendet wird: mit einer Pipeline aus deklarativen Schritten in jedem Tarif oder mit einem JavaScript-Skript in bezahlten Tarifen."
 publishedAt: 2026-10-30
-updatedAt: 2026-11-11
+updatedAt: 2026-12-30
 kind: concept
 ---
 
@@ -30,7 +30,7 @@ Eine Transformation ist das eine oder das andere, und ihre Art wird beim Anlegen
 
 In Free wird das Anlegen oder Testen eines Skripts mit `402 not_entitled` abgewiesen. Ein Workspace, der seinen bezahlten Tarif verlässt, behält seine Skripte und kann sie weiterhin umbenennen, pausieren, von Endpoints trennen und löschen, aber weder neuen Code speichern noch ein Skript testen oder fortsetzen; Zustellungen an einen Endpoint, der ein Skript ausführt, warten, bis der Tarif wieder Skripte enthält oder Sie das Skript vom Endpoint trennen. Pipelines laufen in jedem Tarif weiter.
 
-Skripte sind auf einen eigenen Sandbox-Dienst angewiesen, Pipelines nicht. Solange Skripte ausgeschaltet sind, weist die Konsole darauf hin, `GET /v1/plan` meldet `transformations_available: false`, und Zustellungen an einen Endpoint, der ein Skript ausführt, warten. Kann die Sandbox ein Skript gerade nicht annehmen, antworten Speichern und Testen mit `503 unavailable`, und es wird nichts gespeichert; der Versuch einer Zustellung schlägt dann mit einer entsprechenden Meldung fehl und wird nach dem üblichen Zeitplan wiederholt.
+Skripte sind auf einen eigenen Sandbox-Dienst angewiesen, Pipelines nicht. Solange Skripte ausgeschaltet sind, weist die Konsole darauf hin, `GET /v1/plan` meldet `transformations_available: false`, und Zustellungen an einen Endpoint, der ein Skript ausführt, warten. Kann die Sandbox ein Skript gerade nicht annehmen, antworten Speichern und Testen mit `503 unavailable`, und es wird nichts gespeichert; eine Zustellung wartet dann (`"held": true`), ohne einen Versuch zu verbrauchen, und wird von selbst gesendet, spätestens etwa zwei Minuten nachdem die Sandbox wieder da ist.
 
 `GET /v1/plan` zeigt außerdem, was Ihr Tarif enthält: `pipelines` ist in jedem Tarif `true`, und `transformations` ist `true`, wenn er Skripte enthält. Ausführungen beider Arten werden gezählt, nicht abgerechnet; `transformation_runs` ist die Zahl dieses Monats.
 
@@ -373,7 +373,7 @@ Ein Skript schlägt fehl, wenn es eine Ausnahme wirft, sein Zeit- oder Speicherl
 
 Das ursprüngliche Event senden wir stattdessen nie: Der Empfänger kann ein Dritter sein, von dem die Transformation Daten fernhalten soll.
 
-Jede fehlgeschlagene Ausführung wird der Transformation angerechnet, so wie fehlgeschlagene Zustellungen einem Endpoint, und eine Ausführung, die sendet oder verwirft, beendet die Serie. Nach 20 Fehlschlägen in Folge wird die Transformation ausgeschaltet (**turned off after failures** in der Konsole, `auto_disabled` in der API), die Zustellungen an ihre Endpoints warten, und wir benachrichtigen den Owner des Workspaces per E-Mail und senden einen [Betriebs-Webhook](/docs/product-webhooks/deliveries#operational) `transformation.disabled`. Korrigieren Sie die Transformation, testen Sie sie und setzen Sie sie mit **Resume** fort, oder senden Sie `PATCH /v1/transformations/{id}` mit `{"status": "enabled"}`: Die wartenden Zustellungen werden gesendet, und die in der Dead-Letter-Queue lassen sich [erneut zustellen](/docs/product-webhooks/deliveries#replay).
+Jede fehlgeschlagene Ausführung wird der Transformation angerechnet, und eine Ausführung, die sendet oder verwirft, beendet die Serie. Nach 20 Fehlschlägen in Folge wird die Transformation ausgeschaltet (**turned off after failures** in der Konsole, `auto_disabled` in der API), die Zustellungen an ihre Endpoints warten, und wir benachrichtigen den Owner des Workspaces per E-Mail und senden einen [Betriebs-Webhook](/docs/product-webhooks/deliveries#operational) `transformation.disabled`. Korrigieren Sie die Transformation, testen Sie sie und setzen Sie sie mit **Resume** fort, oder senden Sie `PATCH /v1/transformations/{id}` mit `{"status": "enabled"}`: Die wartenden Zustellungen werden gesendet, und die in der Dead-Letter-Queue lassen sich [erneut zustellen](/docs/product-webhooks/deliveries#replay).
 
 ## Limits {#limits}
 
