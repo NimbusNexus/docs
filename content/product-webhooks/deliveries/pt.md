@@ -20,11 +20,11 @@ Publicar um evento cria uma **entrega** para cada endpoint inscrito no tipo dele
 | `failed` | A última tentativa falhou e outra está agendada (`next_attempt_at`). Também é o caso de uma entrega que está esperando (`"held": true`), por exemplo porque o endpoint está [desativado](#auto-disable) ou a [transformação do endpoint está pausada](/docs/product-webhooks/transformations#versions). |
 | `dead` | Sem tentativas restantes, encerrada por um `410 Gone` do endpoint, retida sem envio porque o endpoint precisa passar pela [verificação](/docs/product-webhooks/endpoint-verification#gated) antes, ou com falha na [transformação](/docs/product-webhooks/transformations#failures) do endpoint. Fica na dead-letter queue até você enviá-la de novo. |
 
-Qualquer coisa que não seja 2xx conta como falha, e nós tentamos de novo: um status 4xx ou 5xx, um redirecionamento (nunca seguimos nenhum), um timeout, um erro de conexão ou de TLS. A única exceção é `410 Gone`, que diz que o endereço deixou de existir para sempre: a entrega termina na hora e o endpoint é [desativado](#auto-disable). Cada tentativa espera até 10 segundos por uma resposta, ou o `delivery_timeout_ms` do próprio endpoint (de 100 ms a 60 s).
+Qualquer coisa que não seja 2xx conta como falha, e nós tentamos de novo: um status 4xx ou 5xx, um redirecionamento (nunca seguimos nenhum), um timeout, um erro de conexão ou de TLS. A única resposta depois da qual não tentamos de novo é `410 Gone`, que diz que o endereço deixou de existir para sempre: a entrega termina na hora e o endpoint é [desativado](#auto-disable). Cada tentativa espera até 10 segundos por uma resposta, ou o `delivery_timeout_ms` do próprio endpoint (de 100 ms a 60 s).
 
 ## O cronograma de retentativas {#retries}
 
-Uma entrega que falhou é tentada de novo após 5 segundos, depois após 5 minutos, 30 minutos, 2 horas, 5 horas e 10 horas, e daí em diante a cada 10 horas. Cada pausa é até 20% mais curta ou mais longa, para que as retentativas não cheguem todas no mesmo momento. Se o seu endpoint responder com um header `Retry-After`, esperamos pelo menos esse tempo, até uma hora.
+Uma entrega que falhou é tentada de novo após 5 segundos, depois após 5 minutos, 30 minutos, 2 horas, 5 horas e 10 horas, e daí em diante a cada 10 horas. Cada pausa é até 20% mais curta ou mais longa, para que as retentativas não cheguem todas no mesmo momento. Um header `Retry-After` na resposta do seu endpoint pode alongar uma pausa para até uma hora, mas nunca encurtá-la.
 
 As tentativas terminam no `max_attempts` do endpoint. O seu plano define o número máximo, que também é o que um endpoint novo recebe se você não definir nenhum:
 
@@ -49,7 +49,11 @@ Toda tentativa envia os mesmos bytes, assinados de novo com um timestamp novo, e
 
 Quando todas as tentativas para um endpoint falham durante 5 dias, o endpoint é desativado automaticamente, com o motivo registrado, e enviamos um [webhook operacional](#operational) `endpoint.disabled` para que você fique sabendo. Antes disso chega um aviso, `endpoint.degraded`, uma única vez, depois do primeiro dia de falhas. Uma única entrega bem-sucedida encerra a contagem, e o número de tentativas com falha não faz diferença, então uma queda de um fim de semana não desativa o seu endpoint. Um endpoint que responde `410 Gone` é desativado na hora.
 
-Nada se perde enquanto um endpoint está desativado. O que ainda estava sendo repetido espera, assim como cada novo evento em que ele está inscrito (`"held": true`), pelo tempo em que [os eventos são mantidos](#retention). Corrija o receptor e depois ative o endpoint (`POST /v1/endpoints/{id}/enable`, ou **Enable** no console): tudo o que estava esperando é enviado uma vez, do mais antigo para o mais novo. Só as entregas que já tinham esgotado as tentativas estão na dead-letter queue, para você [reenviar](#replay). Um endpoint que você mesmo desativa guarda as entregas da mesma forma.
+Nada se perde enquanto um endpoint está desativado. O que ainda estava sendo repetido espera, assim como cada novo evento em que ele está inscrito (`"held": true`), pelo tempo em que [os eventos são mantidos](#retention). Essas entregas contam para a sua [cota mensal](/docs/product-webhooks#objects) como qualquer outra. Corrija o receptor e depois ative o endpoint (`POST /v1/endpoints/{id}/enable`, ou **Enable** no console): tudo o que estava esperando é enviado uma vez, do mais antigo para o mais novo. Um endpoint que você mesmo desativa guarda as entregas da mesma forma.
+
+Se a correção for uma URL nova e a [verificação for obrigatória](/docs/product-webhooks/endpoint-verification#required), verifique o endpoint antes de ativá-lo: caso contrário, o que estava esperando vai para a dead-letter queue sem ser enviado. Os eventos que você publicar entre a mudança e a verificação não geram nenhuma entrega.
+
+As entregas que já tinham terminado, porque esgotaram as tentativas ou receberam um `410 Gone`, estão na dead-letter queue, para você [reenviar](#replay). Depois de uma queda de 5 dias, isso costuma ser a maior parte do que você publicou nesse período.
 
 ## Ver o que aconteceu {#attempts}
 
@@ -78,7 +82,7 @@ Quando o endpoint tem uma [transformação](/docs/product-webhooks/transformatio
 
 As quatro formas criam novas tentativas do evento armazenado; elas não publicam um evento novo, então o id do evento pelo qual o seu endpoint deduplica continua o mesmo. Um endpoint que precisa passar pela [verificação](/docs/product-webhooks/endpoint-verification#gated) e ainda não passou é recusado (`409 endpoint_not_verified`) ou, nas duas formas em lote, deixado de fora e contado em `skipped_unverified`.
 
-Uma entrega que está esperando (`"held": true`) sai sozinha, então não dá para reenviá-la manualmente: o reenvio dela é recusado (`409 delivery_held`), e as duas formas em lote a deixam de fora e a contam em `skipped_held`.
+Uma entrega que está esperando (`"held": true`) sai sozinha assim que o motivo da espera deixa de existir, por exemplo quando você ativa o endpoint dela. Não dá para reenviá-la manualmente: o reenvio dela é recusado (`409 delivery_held`), e as duas formas em lote a deixam de fora e a contam em `skipped_held`.
 
 ## Webhooks operacionais {#operational}
 

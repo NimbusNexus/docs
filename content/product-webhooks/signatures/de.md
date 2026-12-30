@@ -93,9 +93,9 @@ curl -sX POST {{WEBHOOKS_BASE_URL}}/v1/endpoints/ep_3f9a/rotate-secret \
 
 Das neue Secret wird einmal zurückgegeben. Sie müssen in Ihrem Handler **nicht** mit zwei Secrets arbeiten: Etwa 24 Stunden lang nach einer Rotation signieren wir jede Zustellung sowohl mit dem neuen als auch mit dem vorherigen Secret und senden beide Tokens in einem Header, `sha256=<new>,sha256=<previous>`. Ein Prüfer, der [Regel 2](#rules) befolgt und jedes Token prüft, funktioniert die ganze Zeit weiter, egal welches Secret er hat, sodass Sie sofort auf das neue umstellen können.
 
-Es wird nur ein vorheriges Secret aufbewahrt, deshalb wird eine zweite Rotation innerhalb dieser 24 Stunden mit `409 rotation_in_progress` abgewiesen; `details.overlap_ends_at` sagt, ab wann die nächste möglich ist. Um trotzdem zu rotieren, etwa weil das alte Secret bekannt geworden ist, hängen Sie `?force=true` an: Das ältere Secret wird sofort verworfen, und ein Handler, der nur dieses kennt, weist von da an jede Zustellung ab.
-
 Daraus folgt die Falle: Ein Prüfer, der den gesamten Header-Wert vergleicht, funktioniert bis zur ersten Rotation einwandfrei und weist dann einen Tag lang alles ab. Wenn Sie rotieren und massenhaft Zustellungen bei der Prüfung scheitern, prüfen Sie zuerst diesen Vergleich.
+
+Es wird nur ein vorheriges Secret aufbewahrt, deshalb wird eine zweite Rotation innerhalb dieser 24 Stunden mit `409 rotation_in_progress` abgewiesen; `details.overlap_ends_at` sagt, ab wann die nächste möglich ist. Um trotzdem zu rotieren, etwa weil das alte Secret bekannt geworden ist, hängen Sie `?force=true` an: Das ältere Secret wird sofort verworfen, und ein Handler, der nur dieses kennt, weist von da an jede Zustellung ab.
 
 ## Nächste Schritte {#next-steps}
 

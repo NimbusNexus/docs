@@ -33,7 +33,7 @@ Este producto es esa maquinaria que lo rodea. También recibe en el otro sentido
 | **Tipo de evento** | Una entrada del catálogo de nombres de tipo, con un JSON Schema opcional. Consulta [Tipos de evento](/docs/product-webhooks/event-types). |
 | **Secreto de firma** | Secreto propio de cada endpoint con el que se firma con HMAC cada entrega. Se muestra **una sola vez**, al crearlo. |
 
-Al publicar un evento, se compara con todos los endpoints activados cuyas suscripciones cubren ese tipo, y se crea una entrega por cada coincidencia. Si el workspace exige la [verificación de endpoints](/docs/product-webhooks/endpoint-verification), solo cuentan los endpoints verificados.
+Al publicar un evento, se compara con todos los endpoints cuyas suscripciones cubren ese tipo, y se crea una entrega por cada coincidencia; las de un endpoint desactivado esperan hasta que lo actives. Si el workspace exige la [verificación de endpoints](/docs/product-webhooks/endpoint-verification), solo cuentan los endpoints verificados.
 
 Sobre eso funcionan dos contadores, y la diferencia importa cuando eliges un plan. Una publicación es siempre un **evento**, y ese recuento, que no depende del reparto, es lo que `GET /v1/usage` muestra como `messages_used`. Pero la cuota mensual que **se aplica** cuenta *entregas* — una por cada endpoint que coincide — y por eso repartir un solo evento entre diez endpoints consume diez. El contador por evento se registra y pasará a ser la unidad de facturación; la cuota de entregas es el tope que de verdad rechaza una publicación hoy.
 
@@ -43,7 +43,7 @@ Sobre eso funcionan dos contadores, y la diferencia importa cuando eliges un pla
 - **Al menos una vez.** Los reintentos son reales; el mismo evento puede llegar dos veces. Deduplica por el id del evento, que viaja tanto en el cuerpo como en la cabecera `X-Webhook-Event-Id`.
 - **Los reintentos se espacian.** Las entregas fallidas se vuelven a intentar tras esperas cada vez más largas, [de 5 segundos a 10 horas](/docs/product-webhooks/deliveries#retries), hasta el `max_attempts` del endpoint. Un endpoint puede llevar un `retry_schedule` personalizado — una lista explícita de esperas en segundos — cuando la curva por defecto no le va bien al otro extremo.
 - **Las entregas agotadas se guardan, no se descartan.** Van a la cola dead-letter, donde puedes filtrarlas y reenviarlas en bloque cuando el receptor esté sano.
-- **Los endpoints que fallan de forma persistente se desactivan** automáticamente, [tras 5 días en los que todo ha fallado](/docs/product-webhooks/deliveries#auto-disable), y se registra el motivo. Mientras tanto, sus entregas esperan. Enviamos un [webhook operativo](/docs/product-webhooks/deliveries#operational) `endpoint.disabled` a los endpoints operativos del workspace, así que suscribe uno para enterarte. Volver a activarlos es una acción explícita, y envía lo que esperaba.
+- **Los endpoints que fallan de forma persistente se desactivan** automáticamente, [tras 5 días en los que todo ha fallado](/docs/product-webhooks/deliveries#auto-disable), y se registra el motivo. Mientras están desactivados, sus entregas esperan. Enviamos un [webhook operativo](/docs/product-webhooks/deliveries#operational) `endpoint.disabled` a los endpoints operativos del workspace, así que suscribe uno para enterarte. Volver a activarlos es una acción explícita, y envía lo que esperaba.
 
 ## Cómo orientarte en la consola {#console}
 

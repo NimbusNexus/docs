@@ -33,7 +33,7 @@ Ce produit, c’est toute cette mécanique. Il reçoit aussi dans l’autre sens
 | **Type d’événement** | Une entrée du catalogue des noms de types, avec un JSON Schema facultatif. Voir [Types d’événements](/docs/product-webhooks/event-types). |
 | **Secret de signature** | Secret propre à chaque endpoint, utilisé pour signer chaque livraison en HMAC. Affiché **une seule fois**, à la création. |
 
-Publier un événement le confronte à chaque endpoint activé dont les abonnements couvrent ce type, et crée une livraison par correspondance. Quand l’espace de travail exige la [vérification des endpoints](/docs/product-webhooks/endpoint-verification), seuls les endpoints vérifiés comptent.
+Publier un événement le confronte à chaque endpoint dont les abonnements couvrent ce type, et crée une livraison par correspondance ; celles d’un endpoint désactivé attendent que vous l’activiez. Quand l’espace de travail exige la [vérification des endpoints](/docs/product-webhooks/endpoint-verification), seuls les endpoints vérifiés comptent.
 
 Deux compteurs s’y appliquent, et la différence compte quand vous dimensionnez un plan. Une publication vaut toujours un **événement**, et ce décompte, indépendant de la diffusion, est ce que `GET /v1/usage` renvoie dans `messages_used`. Mais le quota mensuel **appliqué** compte les *livraisons* — une par endpoint correspondant — si bien que diffuser un seul événement vers dix endpoints en consomme dix. Le compteur par événement est enregistré et deviendra l’unité de facturation ; le quota de livraisons est le plafond qui rejette effectivement une publication aujourd’hui.
 
@@ -43,7 +43,7 @@ Deux compteurs s’y appliquent, et la différence compte quand vous dimensionne
 - **Au moins une fois.** Les réessais sont réels ; le même événement peut arriver deux fois. Dédupliquez sur l’identifiant de l’événement, qui figure à la fois dans le corps et dans le header `X-Webhook-Event-Id`.
 - **Les réessais s’espacent.** Les livraisons échouées sont réessayées après des pauses croissantes, [de 5 secondes à 10 heures](/docs/product-webhooks/deliveries#retries), jusqu’au `max_attempts` de l’endpoint. Un endpoint peut porter un `retry_schedule` personnalisé — une liste explicite de délais en secondes — quand la courbe par défaut ne convient pas au récepteur.
 - **Les livraisons épuisées sont conservées, pas abandonnées.** Elles arrivent dans la dead-letter queue, où vous pouvez les filtrer et les rejouer en masse une fois le récepteur rétabli.
-- **Les endpoints en échec persistant sont désactivés** automatiquement, [après 5 jours où tout a échoué](/docs/product-webhooks/deliveries#auto-disable), avec la raison enregistrée. Leurs livraisons attendent pendant ce temps. Nous envoyons un [webhook opérationnel](/docs/product-webhooks/deliveries#operational) `endpoint.disabled` aux endpoints opérationnels de l’espace de travail : abonnez-en un pour être prévenu. La réactivation est explicite, et envoie ce qui attendait.
+- **Les endpoints en échec persistant sont désactivés** automatiquement, [après 5 jours où tout a échoué](/docs/product-webhooks/deliveries#auto-disable), avec la raison enregistrée. Tant qu’ils sont désactivés, leurs livraisons attendent. Nous envoyons un [webhook opérationnel](/docs/product-webhooks/deliveries#operational) `endpoint.disabled` aux endpoints opérationnels de l’espace de travail : abonnez-en un pour être prévenu. La réactivation est explicite, et envoie ce qui attendait.
 
 ## S’orienter dans la console {#console}
 

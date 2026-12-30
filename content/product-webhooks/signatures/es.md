@@ -93,9 +93,9 @@ curl -sX POST {{WEBHOOKS_BASE_URL}}/v1/endpoints/ep_3f9a/rotate-secret \
 
 El nuevo secreto se devuelve una sola vez. **No** necesitas manejar dos secretos en tu handler: durante unas 24 horas después de una rotación, firmamos cada entrega con el secreto nuevo y con el anterior, y enviamos ambos tokens en una sola cabecera, `sha256=<new>,sha256=<previous>`. Un verificador que sigue la [regla 2](#rules) y comprueba cada token sigue funcionando todo ese tiempo, tenga el secreto que tenga, así que puedes pasar al nuevo de inmediato.
 
-Solo se guarda un secreto anterior, así que una segunda rotación dentro de esas 24 horas se rechaza con `409 rotation_in_progress`; su `details.overlap_ends_at` indica cuándo es posible la siguiente. Para rotar de todos modos, por ejemplo porque el secreto antiguo se ha filtrado, añade `?force=true`: el secreto más antiguo se descarta en el acto, y un handler que solo conoce ese rechaza todas las entregas a partir de entonces.
-
 El corolario es la trampa: un verificador que compara el valor completo de la cabecera funciona bien justo hasta la primera rotación, y después lo rechaza todo durante un día. Si rotas y las entregas empiezan a fallar la verificación de forma masiva, esa comparación es lo primero que debes revisar.
+
+Solo se guarda un secreto anterior, así que una segunda rotación dentro de esas 24 horas se rechaza con `409 rotation_in_progress`; su `details.overlap_ends_at` indica cuándo es posible la siguiente. Para rotar de todos modos, por ejemplo porque el secreto antiguo se ha filtrado, añade `?force=true`: el secreto más antiguo se descarta en el acto, y un handler que solo conoce ese rechaza todas las entregas a partir de entonces.
 
 ## Próximos pasos {#next-steps}
 

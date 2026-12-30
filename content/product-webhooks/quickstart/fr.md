@@ -149,7 +149,7 @@ curl -s "{{WEBHOOKS_BASE_URL}}/v1/deliveries?limit=1" \
   -H "Authorization: Bearer $ADMIN_KEY"
 ```
 
-Voici votre livraison la plus récente. Son `status` est `sent` dès que votre handler a répondu 2xx. Si le handler était en panne pendant l’étape 2, il est `failed`, et nous [continuons d’essayer](/docs/product-webhooks/deliveries#retries) : après 5 secondes, 5 minutes, 30 minutes et ainsi de suite, si bien que la livraison arrive d’elle-même une fois le handler rétabli. Pour qu’elle soit envoyée tout de suite, relivrez-la :
+Voici votre livraison la plus récente. Son `status` est `sent` dès que votre handler a répondu 2xx. Si le handler était en panne pendant l’étape 2, la livraison est `failed`, et nous [continuons d’essayer](/docs/product-webhooks/deliveries#retries) : après 5 secondes, 5 minutes, 30 minutes et ainsi de suite, si bien qu’elle arrive d’elle-même une fois le handler rétabli. Pour qu’elle soit envoyée tout de suite, relivrez-la :
 
 ```bash
 curl -sX POST {{WEBHOOKS_BASE_URL}}/v1/deliveries/dlv_456/redeliver \

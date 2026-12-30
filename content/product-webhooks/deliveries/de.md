@@ -20,11 +20,11 @@ Wenn Sie ein Event veröffentlichen, entsteht eine **Zustellung** für jeden End
 | `failed` | Der letzte Versuch ist fehlgeschlagen, und ein weiterer ist geplant (`next_attempt_at`). Ebenso eine Zustellung, die wartet (`"held": true`), etwa weil ihr Endpoint [deaktiviert](#auto-disable) oder dessen [Transformation pausiert](/docs/product-webhooks/transformations#versions) ist. |
 | `dead` | Keine Versuche mehr übrig, durch ein `410 Gone` des Endpoints beendet, ungesendet zurückgehalten, weil ihr Endpoint zuerst die [Verifizierung](/docs/product-webhooks/endpoint-verification#gated) bestehen muss, oder an der [Transformation](/docs/product-webhooks/transformations#failures) ihres Endpoints gescheitert. Bleibt in der Dead-Letter-Queue, bis Sie sie erneut senden. |
 
-Alles außer 2xx zählt als Fehlschlag und wird erneut versucht: ein Status 4xx oder 5xx, eine Weiterleitung (der wir nie folgen), ein Timeout, ein Verbindungs- oder TLS-Fehler. Die einzige Ausnahme ist `410 Gone`, das besagt, dass es die Adresse endgültig nicht mehr gibt: Die Zustellung endet sofort, und ihr Endpoint wird [deaktiviert](#auto-disable). Jeder Versuch wartet bis zu 10 Sekunden auf eine Antwort oder so lange, wie `delivery_timeout_ms` des Endpoints festlegt (100 ms bis 60 s).
+Alles außer 2xx zählt als Fehlschlag und wird erneut versucht: ein Status 4xx oder 5xx, eine Weiterleitung (der wir nie folgen), ein Timeout, ein Verbindungs- oder TLS-Fehler. Die einzige Antwort, nach der wir es nicht erneut versuchen, ist `410 Gone`, das besagt, dass es die Adresse endgültig nicht mehr gibt: Die Zustellung endet sofort, und ihr Endpoint wird [deaktiviert](#auto-disable). Jeder Versuch wartet bis zu 10 Sekunden auf eine Antwort oder so lange, wie `delivery_timeout_ms` des Endpoints festlegt (100 ms bis 60 s).
 
 ## Der Retry-Zeitplan {#retries}
 
-Eine fehlgeschlagene Zustellung wird nach 5 Sekunden erneut versucht, dann nach 5 Minuten, 30 Minuten, 2 Stunden, 5 Stunden und 10 Stunden und von da an alle 10 Stunden. Jede Pause ist bis zu 20 % kürzer oder länger, damit nicht alle Retries im selben Moment ankommen. Antwortet Ihr Endpoint mit einem Header `Retry-After`, warten wir mindestens so lange, höchstens jedoch eine Stunde.
+Eine fehlgeschlagene Zustellung wird nach 5 Sekunden erneut versucht, dann nach 5 Minuten, 30 Minuten, 2 Stunden, 5 Stunden und 10 Stunden und von da an alle 10 Stunden. Jede Pause ist bis zu 20 % kürzer oder länger, damit nicht alle Retries im selben Moment ankommen. Ein Header `Retry-After` in der Antwort Ihres Endpoints kann eine Pause auf bis zu eine Stunde verlängern, aber nie verkürzen.
 
 Die Versuche enden bei `max_attempts` des Endpoints. Ihr Tarif legt die Höchstzahl fest, und diese Zahl bekommt auch ein neuer Endpoint, wenn Sie keine angeben:
 
@@ -47,9 +47,13 @@ Jeder Versuch sendet dieselben Bytes, neu signiert mit einem frischen Timestamp,
 
 ## Wenn ein Endpoint wiederholt fehlschlägt {#auto-disable}
 
-Wenn 5 Tage lang jeder Versuch an einen Endpoint fehlgeschlagen ist, wird er automatisch deaktiviert, der Grund wird festgehalten, und wir senden einen [Betriebs-Webhook](#operational) `endpoint.disabled`, damit Sie davon erfahren. Eine frühere Warnung, `endpoint.degraded`, kommt einmal, nach dem ersten Tag mit Fehlschlägen. Eine einzige erfolgreiche Zustellung beendet die Zählung, und wie viele Versuche fehlschlagen, spielt keine Rolle: Ein Ausfall über ein Wochenende deaktiviert Ihren Endpoint also nicht. Ein Endpoint, der mit `410 Gone` antwortet, wird sofort deaktiviert.
+Wenn 5 Tage lang jeder Zustellversuch an einen Endpoint fehlgeschlagen ist, wird der Endpoint automatisch deaktiviert, der Grund wird festgehalten, und wir senden einen [Betriebs-Webhook](#operational) `endpoint.disabled`, damit Sie davon erfahren. Schon vorher kommt einmal eine Warnung, `endpoint.degraded`: nach dem ersten Tag mit Fehlschlägen. Eine einzige erfolgreiche Zustellung beendet die Zählung, und wie viele Versuche fehlschlagen, spielt keine Rolle: Ein Ausfall über ein Wochenende deaktiviert Ihren Endpoint also nicht. Ein Endpoint, der mit `410 Gone` antwortet, wird sofort deaktiviert.
 
-Solange ein Endpoint deaktiviert ist, geht nichts verloren. Was noch wiederholt wurde, wartet, und ebenso jedes neue Event, das er abonniert hat (`"held": true`), solange [Events aufbewahrt werden](#retention). Beheben Sie das Problem beim Empfänger und aktivieren Sie dann den Endpoint (`POST /v1/endpoints/{id}/enable` oder **Enable** in der Konsole): Alles, was gewartet hat, wird einmal gesendet, das Älteste zuerst. Nur Zustellungen, die ihre Versuche schon vorher aufgebraucht hatten, liegen in der Dead-Letter-Queue und müssen von Ihnen [erneut gesendet](#replay) werden. Ein Endpoint, den Sie selbst deaktivieren, behält seine Zustellungen auf dieselbe Weise.
+Solange ein Endpoint deaktiviert ist, geht nichts verloren. Was noch wiederholt wurde, wartet, und ebenso jedes neue Event, das er abonniert hat (`"held": true`), solange [Events aufbewahrt werden](#retention). Diese Zustellungen zählen wie alle anderen auf Ihr [monatliches Kontingent](/docs/product-webhooks#objects). Beheben Sie das Problem beim Empfänger und aktivieren Sie dann den Endpoint (`POST /v1/endpoints/{id}/enable` oder **Enable** in der Konsole): Alles, was gewartet hat, wird einmal gesendet, das Älteste zuerst. Ein Endpoint, den Sie selbst deaktivieren, behält seine Zustellungen auf dieselbe Weise.
+
+Besteht die Lösung in einer neuen URL und wird die [Verifizierung verlangt](/docs/product-webhooks/endpoint-verification#required), verifizieren Sie den Endpoint, bevor Sie ihn aktivieren: Sonst geht alles, was gewartet hat, ungesendet in die Dead-Letter-Queue. Für Events, die Sie zwischen der Änderung und der Verifizierung veröffentlichen, wird keine Zustellung erstellt.
+
+Zustellungen, die schon vorher beendet waren, weil ihre Versuche aufgebraucht waren oder die Antwort `410 Gone` kam, liegen in der Dead-Letter-Queue und müssen von Ihnen [erneut gesendet](#replay) werden. Nach einem Ausfall von 5 Tagen ist das meist der größte Teil dessen, was Sie in dieser Zeit veröffentlicht haben.
 
 ## Nachvollziehen, was passiert ist {#attempts}
 
@@ -78,7 +82,7 @@ Wenn der Endpoint eine [Transformation](/docs/product-webhooks/transformations#d
 
 Alle vier erzeugen neue Versuche des gespeicherten Events; sie veröffentlichen kein neues Event, daher bleibt die Event-ID, anhand derer Ihr Endpoint dedupliziert, dieselbe. Ein Endpoint, der die [Verifizierung](/docs/product-webhooks/endpoint-verification#gated) bestehen muss und das noch nicht getan hat, wird abgewiesen (`409 endpoint_not_verified`) oder bei den beiden Sammelvarianten ausgelassen und in `skipped_unverified` gezählt.
 
-Eine Zustellung, die wartet (`"held": true`), wird von selbst gesendet und lässt sich deshalb nicht von Hand erneut senden: Eine erneute Zustellung wird abgewiesen (`409 delivery_held`), und die beiden Sammelvarianten lassen sie aus und zählen sie in `skipped_held`.
+Eine Zustellung, die wartet (`"held": true`), wird von selbst gesendet, sobald der Grund dafür wegfällt, etwa wenn Sie ihren Endpoint aktivieren. Von Hand lässt sie sich nicht erneut senden: Eine erneute Zustellung wird abgewiesen (`409 delivery_held`), und die beiden Sammelvarianten lassen sie aus und zählen sie in `skipped_held`.
 
 ## Betriebs-Webhooks {#operational}
 
