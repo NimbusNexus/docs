@@ -2,7 +2,7 @@
 title: "Webhooks"
 description: "La plateforme de webhooks managée — publiez un événement une fois, nous signons, réessayons et rejouons chaque livraison vers vos abonnés."
 publishedAt: 2026-08-05
-updatedAt: 2026-11-06
+updatedAt: 2026-12-30
 kind: concept
 ---
 
@@ -14,7 +14,7 @@ NimbusNexus Webhooks est un produit autonome pour envoyer des webhooks à *vos* 
 
 ## À quoi ça sert {#what-for}
 
-Gérer vous-même la livraison de webhooks paraît simple, jusqu’au moment où ça ne l’est plus. La livraison elle-même est un POST — le travail, c’est tout ce qui l’entoure : signer pour que les abonnés puissent faire confiance au payload, réessayer sans marteler un endpoint déjà en panne, garder un corps identique octet pour octet d’un réessai à l’autre pour que les signatures restent valides, désactiver les endpoints qui échouent depuis une semaine, et donner au support un moyen de répondre à « vous l’avez envoyé ? » preuves à l’appui.
+Gérer vous-même la livraison de webhooks paraît simple, jusqu’au moment où ça ne l’est plus. La livraison elle-même est un POST — le travail, c’est tout ce qui l’entoure : signer pour que les abonnés puissent faire confiance au payload, réessayer sans marteler un endpoint déjà en panne, garder un corps identique octet pour octet d’un réessai à l’autre pour que les signatures restent valides, désactiver les endpoints qui échouent depuis des jours, et donner au support un moyen de répondre à « vous l’avez envoyé ? » preuves à l’appui.
 
 Ce produit, c’est toute cette mécanique. Il reçoit aussi dans l’autre sens — les [sources](/docs/product-webhooks/sources) acceptent les webhooks de Stripe, de GitHub ou de tout ce qui signe ses payloads — si bien qu’un seul système gère les deux sens de votre trafic de webhooks.
 
@@ -41,9 +41,9 @@ Deux compteurs s’y appliquent, et la différence compte quand vous dimensionne
 
 - **Le corps est construit une seule fois.** L’enveloppe est sérialisée au moment de la publication et stockée octet pour octet : chaque réessai envoie donc des octets identiques. Chaque *tentative* est signée à nouveau avec un timestamp frais, ce qui permet à vos abonnés d’imposer une fenêtre de rejeu serrée sans qu’une livraison qui réussit une heure plus tard échoue à la vérification.
 - **Au moins une fois.** Les réessais sont réels ; le même événement peut arriver deux fois. Dédupliquez sur l’identifiant de l’événement, qui figure à la fois dans le corps et dans le header `X-Webhook-Event-Id`.
-- **Les réessais s’espacent.** Les livraisons échouées sont réessayées avec un backoff exponentiel, jusqu’au `max_attempts` de l’endpoint. Un endpoint peut porter un `retry_schedule` personnalisé — une liste explicite de délais en secondes — quand la courbe par défaut ne convient pas au récepteur.
+- **Les réessais s’espacent.** Les livraisons échouées sont réessayées après des pauses croissantes, [de 5 secondes à 10 heures](/docs/product-webhooks/deliveries#retries), jusqu’au `max_attempts` de l’endpoint. Un endpoint peut porter un `retry_schedule` personnalisé — une liste explicite de délais en secondes — quand la courbe par défaut ne convient pas au récepteur.
 - **Les livraisons épuisées sont conservées, pas abandonnées.** Elles arrivent dans la dead-letter queue, où vous pouvez les filtrer et les rejouer en masse une fois le récepteur rétabli.
-- **Les endpoints en échec persistant sont désactivés** automatiquement, avec la raison enregistrée. Nous envoyons un [webhook opérationnel](/docs/product-webhooks/deliveries#operational) `endpoint.disabled` aux endpoints opérationnels de l’espace de travail : abonnez-en un pour être prévenu. La réactivation est explicite.
+- **Les endpoints en échec persistant sont désactivés** automatiquement, [après 5 jours où tout a échoué](/docs/product-webhooks/deliveries#auto-disable), avec la raison enregistrée. Leurs livraisons attendent pendant ce temps. Nous envoyons un [webhook opérationnel](/docs/product-webhooks/deliveries#operational) `endpoint.disabled` aux endpoints opérationnels de l’espace de travail : abonnez-en un pour être prévenu. La réactivation est explicite, et envoie ce qui attendait.
 
 ## S’orienter dans la console {#console}
 

@@ -2,7 +2,7 @@
 title: "Webhooks"
 description: "Die Managed-Webhook-Plattform — Sie veröffentlichen ein Event einmal, wir signieren jede Zustellung an Ihre Abonnenten, wiederholen sie und spielen sie erneut ab."
 publishedAt: 2026-08-05
-updatedAt: 2026-11-06
+updatedAt: 2026-12-30
 kind: concept
 ---
 
@@ -14,7 +14,7 @@ Webhooks ist ein eigenständiges Produkt von NimbusNexus, mit dem Sie Webhooks a
 
 ## Wofür es gedacht ist {#what-for}
 
-Die Zustellung von Webhooks selbst zu betreiben, sieht einfach aus, bis es das nicht mehr ist. Die Zustellung selbst ist ein POST — die Arbeit steckt in allem drumherum: signieren, damit Abonnenten der Payload vertrauen können; wiederholen, ohne einen Endpoint zu überlasten, der ohnehin schon ausgefallen ist; den Body über alle Retries byte-identisch halten, damit Signaturen gültig bleiben; Endpoints deaktivieren, die seit einer Woche fehlschlagen; und dem Support eine Möglichkeit geben, die Frage „Haben Sie es gesendet?“ mit Belegen zu beantworten.
+Die Zustellung von Webhooks selbst zu betreiben, sieht einfach aus, bis es das nicht mehr ist. Die Zustellung selbst ist ein POST — die Arbeit steckt in allem drumherum: signieren, damit Abonnenten der Payload vertrauen können; wiederholen, ohne einen Endpoint zu überlasten, der ohnehin schon ausgefallen ist; den Body über alle Retries byte-identisch halten, damit Signaturen gültig bleiben; Endpoints deaktivieren, die seit Tagen fehlschlagen; und dem Support eine Möglichkeit geben, die Frage „Haben Sie es gesendet?“ mit Belegen zu beantworten.
 
 Dieses Produkt ist genau diese Maschinerie drumherum. Es empfängt auch in die andere Richtung — [Quellen](/docs/product-webhooks/sources) nehmen Webhooks von Stripe, GitHub oder jedem anderen Absender an, der seine Payloads signiert —, sodass ein einziges System beide Seiten Ihres Webhook-Traffics abdeckt.
 
@@ -41,9 +41,9 @@ Darüber laufen zwei Zähler, und der Unterschied ist wichtig, wenn Sie einen Ta
 
 - **Der Body wird einmal erzeugt.** Der Envelope wird beim Veröffentlichen serialisiert und Byte für Byte gespeichert, sodass jeder Retry identische Bytes sendet. Jeder *Versuch* wird mit einem frischen Timestamp neu signiert. So können Ihre Abonnenten ein enges Replay-Fenster durchsetzen, ohne dass eine Zustellung, die eine Stunde später gelingt, an der Prüfung scheitert.
 - **Mindestens einmal.** Retries sind echt; dasselbe Event kann zweimal ankommen. Deduplizieren Sie anhand der Event-ID, die sowohl im Body als auch im Header `X-Webhook-Event-Id` mitgesendet wird.
-- **Retries mit Backoff.** Fehlgeschlagene Zustellungen werden mit exponentiellem Backoff wiederholt, bis `max_attempts` des Endpoints erreicht ist. Ein Endpoint kann einen eigenen `retry_schedule` haben — eine explizite Liste von Verzögerungen in Sekunden —, wenn die Standardkurve nicht zur Gegenseite passt.
+- **Die Pausen zwischen Retries wachsen.** Fehlgeschlagene Zustellungen werden nach wachsenden Pausen wiederholt, [von 5 Sekunden bis zu 10 Stunden](/docs/product-webhooks/deliveries#retries), bis `max_attempts` des Endpoints erreicht ist. Ein Endpoint kann einen eigenen `retry_schedule` haben — eine explizite Liste von Verzögerungen in Sekunden —, wenn die Standardkurve nicht zur Gegenseite passt.
 - **Ausgeschöpfte Zustellungen werden aufbewahrt, nicht verworfen.** Sie landen in der Dead-Letter-Queue, wo Sie sie filtern und gesammelt erneut abspielen können, sobald der Empfänger wieder funktioniert.
-- **Dauerhaft fehlschlagende Endpoints werden deaktiviert**, automatisch und mit festgehaltenem Grund. Wir senden einen [Betriebs-Webhook](/docs/product-webhooks/deliveries#operational) `endpoint.disabled` an die Betriebs-Endpoints des Workspaces; richten Sie also einen ein, um davon zu erfahren. Wieder aktivieren müssen Sie den Endpoint ausdrücklich.
+- **Dauerhaft fehlschlagende Endpoints werden deaktiviert**, automatisch, [nach 5 Tagen, in denen nichts gelungen ist](/docs/product-webhooks/deliveries#auto-disable), und mit festgehaltenem Grund. Ihre Zustellungen warten in dieser Zeit. Wir senden einen [Betriebs-Webhook](/docs/product-webhooks/deliveries#operational) `endpoint.disabled` an die Betriebs-Endpoints des Workspaces; richten Sie also einen ein, um davon zu erfahren. Wieder aktivieren müssen Sie den Endpoint ausdrücklich; dann wird gesendet, was gewartet hat.
 
 ## Orientierung in der Konsole {#console}
 

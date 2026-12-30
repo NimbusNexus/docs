@@ -2,7 +2,7 @@
 title: Deliveries and retries
 description: What happens to each event after it fans out — delivery states, the retry schedule, the dead-letter queue, and how to send things again.
 publishedAt: 2026-10-19
-updatedAt: 2026-10-30
+updatedAt: 2026-12-30
 kind: concept
 ---
 
@@ -17,14 +17,22 @@ Publishing an event creates one **delivery** for each endpoint that subscribes t
 | `queued` | Waiting for its first attempt. |
 | `sending` | An attempt is in flight. |
 | `sent` | The endpoint answered 2xx. Done. A delivery its endpoint's [transformation](/docs/product-webhooks/transformations#dropped) chose not to send is `sent` too, with `"dropped": true`. |
-| `failed` | The last attempt failed and another is scheduled (`next_attempt_at`). Also a delivery waiting on its endpoint's [paused transformation](/docs/product-webhooks/transformations#versions). |
-| `dead` | Out of attempts, held back unsent because its endpoint must pass [verification](/docs/product-webhooks/endpoint-verification#gated) first, or failed by its endpoint's [transformation](/docs/product-webhooks/transformations#failures). Kept in the dead-letter queue until you send it again. |
+| `failed` | The last attempt failed and another is scheduled (`next_attempt_at`). Also a delivery that is waiting (`"held": true`), for example because its endpoint is [disabled](#auto-disable) or its endpoint's [transformation is paused](/docs/product-webhooks/transformations#versions). |
+| `dead` | Out of attempts, ended by the endpoint's `410 Gone`, held back unsent because its endpoint must pass [verification](/docs/product-webhooks/endpoint-verification#gated) first, or failed by its endpoint's [transformation](/docs/product-webhooks/transformations#failures). Kept in the dead-letter queue until you send it again. |
 
-Anything other than a 2xx counts as a failure: a 4xx or 5xx status, a timeout, a connection or TLS error. Each attempt waits up to 10 seconds for an answer, or the endpoint's own `delivery_timeout_ms` (100 ms to 60 s).
+Anything other than a 2xx counts as a failure and is tried again: a 4xx or 5xx status, a redirect (we never follow one), a timeout, a connection or TLS error. The one exception is `410 Gone`, which says the address is gone for good: the delivery ends at once, and its endpoint is [disabled](#auto-disable). Each attempt waits up to 10 seconds for an answer, or the endpoint's own `delivery_timeout_ms` (100 ms to 60 s).
 
 ## The retry schedule {#retries}
 
-A failed delivery is retried after 30 seconds, then 1, 2, 4 and 8 minutes, doubling each time up to an hour between attempts, until it reaches the endpoint's `max_attempts`. Your plan caps `max_attempts` (5 on Free, 8 on Starter, 10 on Pro).
+A failed delivery is tried again after 5 seconds, then after 5 minutes, 30 minutes, 2 hours, 5 hours and 10 hours, and from then on every 10 hours. Each pause is up to 20% shorter or longer, so that retries don't all arrive at the same moment. If your endpoint answers with a `Retry-After` header, we wait at least that long, up to one hour.
+
+The attempts end at the endpoint's `max_attempts`. Your plan sets the highest number, which is also what a new endpoint gets if you don't set one:
+
+| Plan | Attempts | The last one comes |
+|---|---|---|
+| Free | 5 | about 2.5 hours after the first |
+| Starter | 8 | about 27.5 hours after the first |
+| Pro | 10 | about 2 days after the first |
 
 When the default curve does not suit the receiver, give the endpoint a `retry_schedule` — the delay in seconds before each retry:
 
@@ -39,7 +47,9 @@ Every attempt sends the same bytes, re-signed with a fresh timestamp, so a deliv
 
 ## When an endpoint keeps failing {#auto-disable}
 
-After 20 failures in a row an endpoint is disabled automatically, with the reason recorded, and we send an `endpoint.disabled` [operational webhook](#operational) so you hear about it. New events no longer fan out to it. Fix the receiver, then enable the endpoint (`POST /v1/endpoints/{id}/enable`, or **Enable** in the console) and redeliver what it missed.
+When every attempt to an endpoint has failed for 5 days, the endpoint is disabled automatically, with the reason recorded, and we send an `endpoint.disabled` [operational webhook](#operational) so you hear about it. An earlier warning, `endpoint.degraded`, comes once, after the first day of failures. One successful delivery ends the count, and the number of failed attempts makes no difference, so an outage over a weekend doesn't disable your endpoint. An endpoint that answers `410 Gone` is disabled at once.
+
+Nothing is lost while an endpoint is disabled. What was still being retried waits, and so does every new event it subscribes to (`"held": true`), for as long as [events are kept](#retention). Fix the receiver, then enable the endpoint (`POST /v1/endpoints/{id}/enable`, or **Enable** in the console): everything that waited goes out once, oldest first. Only deliveries that had already used up their attempts are in the dead-letter queue, for you to [send again](#replay). An endpoint you disable yourself keeps its deliveries in the same way.
 
 ## Seeing what happened {#attempts}
 
@@ -68,9 +78,15 @@ When the endpoint has a [transformation](/docs/product-webhooks/transformations#
 
 All four create new attempts of the stored event; they do not publish a new event, so the event id your endpoint deduplicates on stays the same. An endpoint that must pass [verification](/docs/product-webhooks/endpoint-verification#gated) and has not is refused (`409 endpoint_not_verified`) or, in the two bulk forms, left out and counted in `skipped_unverified`.
 
+A delivery that is waiting (`"held": true`) goes out by itself, so it can't be sent again by hand: redelivering it is refused (`409 delivery_held`), and the two bulk forms leave it out and count it in `skipped_held`.
+
 ## Operational webhooks {#operational}
 
 To hear about delivery trouble without watching the console, subscribe an endpoint of your own to our operational events: `endpoint.disabled`, `endpoint.degraded`, `endpoint.recovered`, `message.attempt.exhausted` (a delivery went `dead`) and `transformation.disabled` (a [transformation](/docs/product-webhooks/transformations#failures) was turned off after failing). Add one under **Operational webhooks** in the console, or with `POST /v1/operational-endpoints`. They are signed like any other delivery.
+
+Where [verification is required](/docs/product-webhooks/endpoint-verification#required), an operational endpoint has to pass it too, and receives nothing until then: choose **Verify** next to it in the console, or call `POST /v1/operational-endpoints/{id}/verify`. If you change its URL, verify it again.
+
+After 20 failed attempts in a row an operational endpoint is disabled, and we email the workspace owner. Alerts already queued for it wait, and go out once you enable it again (`PATCH /v1/operational-endpoints/{id}` with `{"status": "enabled"}`, or **Enable** in the console); alerts raised while it is disabled are not sent to it.
 
 ## How long deliveries are kept {#retention}
 

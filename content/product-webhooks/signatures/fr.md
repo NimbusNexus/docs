@@ -2,7 +2,7 @@
 title: "Vérification de signature"
 description: "Le contrat de signature des webhooks livrés — headers, construction HMAC et les trois règles pour la vérifier."
 publishedAt: 2026-08-05
-updatedAt: 2026-08-05
+updatedAt: 2026-12-30
 kind: concept
 ---
 
@@ -78,7 +78,7 @@ def verify(secret: str, raw_body: bytes, signature: str, timestamp: str) -> bool
 
 ## Répondre {#responding}
 
-Renvoyez un `2xx` et nous considérons la livraison comme effectuée. Toute autre réponse — ou l’absence de réponse avant le timeout — compte comme un échec et entre dans le calendrier des réessais.
+Renvoyez un `2xx` et nous considérons la livraison comme effectuée. Un `410 Gone` y met fin aussitôt et [désactive l’endpoint](/docs/product-webhooks/deliveries#auto-disable). Toute autre réponse — ou l’absence de réponse avant le timeout — compte comme un échec et entre dans le [calendrier des réessais](/docs/product-webhooks/deliveries#retries).
 
 Accusez réception vite et faites le travail ensuite. Un handler qui termine une tâche lente avant de répondre garde la livraison ouverte, et s’il dépasse le timeout, le travail est fait *et* la livraison est réessayée, ce qui vous donne le doublon que vous cherchiez à éviter. Mettez le travail en file, renvoyez `200`, traitez-le à part.
 
@@ -92,6 +92,8 @@ curl -sX POST {{WEBHOOKS_BASE_URL}}/v1/endpoints/ep_3f9a/rotate-secret \
 ```
 
 Le nouveau secret n’est renvoyé qu’une fois. Vous n’avez **pas** besoin de gérer deux secrets dans votre handler : pendant environ 24 heures après une rotation, nous signons chaque livraison avec le nouveau et avec l’ancien secret, et envoyons les deux tokens dans un seul header, `sha256=<new>,sha256=<previous>`. Un vérificateur qui suit la [règle 2](#rules) et contrôle chaque token continue de fonctionner tout du long, quel que soit le secret dont il dispose : vous pouvez donc passer au nouveau immédiatement.
+
+Un seul ancien secret est conservé : une deuxième rotation pendant ces 24 heures est donc refusée avec `409 rotation_in_progress`, dont `details.overlap_ends_at` indique quand la suivante sera possible. Pour faire tourner le secret malgré tout, par exemple parce que l’ancien a fuité, ajoutez `?force=true` : le secret le plus ancien est supprimé aussitôt, et un handler qui ne connaît que celui-là rejette dès lors toutes les livraisons.
 
 Le corollaire est le piège : un vérificateur qui compare la valeur entière du header fonctionne parfaitement jusqu’à la première rotation, puis rejette tout pendant une journée. Si vous faites tourner le secret et que des livraisons se mettent à échouer en masse à la vérification, cette comparaison est la première chose à vérifier.
 

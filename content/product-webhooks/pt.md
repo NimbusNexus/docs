@@ -2,7 +2,7 @@
 title: "Webhooks"
 description: "A plataforma de webhooks gerenciada — publique um evento uma vez e nós assinamos, repetimos e reenviamos cada entrega aos seus assinantes."
 publishedAt: 2026-08-05
-updatedAt: 2026-11-06
+updatedAt: 2026-12-30
 kind: concept
 ---
 
@@ -14,7 +14,7 @@ O NimbusNexus Webhooks é um produto independente para enviar webhooks aos *seus
 
 ## Para que serve {#what-for}
 
-Operar a entrega de webhooks por conta própria parece fácil até deixar de ser. A entrega em si é um POST — o trabalho está em tudo ao redor: assinar para que os assinantes possam confiar no payload, repetir sem martelar um endpoint que já está fora do ar, manter um corpo idêntico byte a byte entre as retentativas para que as assinaturas continuem válidas, desativar endpoints que estão falhando há uma semana e dar ao suporte um jeito de responder "vocês enviaram?" com provas.
+Operar a entrega de webhooks por conta própria parece fácil até deixar de ser. A entrega em si é um POST — o trabalho está em tudo ao redor: assinar para que os assinantes possam confiar no payload, repetir sem martelar um endpoint que já está fora do ar, manter um corpo idêntico byte a byte entre as retentativas para que as assinaturas continuem válidas, desativar endpoints que estão falhando há dias e dar ao suporte um jeito de responder "vocês enviaram?" com provas.
 
 Este produto é essa engrenagem ao redor. Ele também recebe na outra direção — as [fontes](/docs/product-webhooks/sources) recebem webhooks do Stripe, do GitHub ou de qualquer outro remetente que assine os seus payloads —, então um único sistema cuida dos dois lados do seu tráfego de webhooks.
 
@@ -41,9 +41,9 @@ Dois medidores contam esse processo, e a diferença importa quando você dimensi
 
 - **O corpo é montado uma vez.** O envelope é serializado no momento da publicação e armazenado byte a byte, então toda retentativa envia bytes idênticos. Cada *tentativa* é assinada de novo com um timestamp novo, o que permite que os seus assinantes apliquem uma janela de replay curta sem que uma entrega que só dá certo uma hora depois falhe na verificação.
 - **Pelo menos uma vez.** As retentativas são reais; o mesmo evento pode chegar duas vezes. Deduplique pelo id do evento, que vai tanto no corpo quanto no header `X-Webhook-Event-Id`.
-- **As retentativas usam backoff.** As entregas que falham são repetidas com backoff exponencial até o `max_attempts` do endpoint. Um endpoint pode ter um `retry_schedule` personalizado — uma lista explícita de intervalos em segundos — quando a curva padrão não combina com o outro lado.
+- **As pausas entre as retentativas aumentam.** As entregas que falham são tentadas de novo depois de pausas cada vez maiores, [de 5 segundos a 10 horas](/docs/product-webhooks/deliveries#retries), até o `max_attempts` do endpoint. Um endpoint pode ter um `retry_schedule` personalizado — uma lista explícita de intervalos em segundos — quando a curva padrão não combina com o outro lado.
 - **As entregas esgotadas são mantidas, não descartadas.** Elas vão para a dead-letter queue, onde você pode filtrá-las e reenviá-las em lote quando o receptor estiver saudável.
-- **Os endpoints que falham persistentemente são desativados** automaticamente, com o motivo registrado. Enviamos um [webhook operacional](/docs/product-webhooks/deliveries#operational) `endpoint.disabled` para os endpoints operacionais do workspace, então inscreva um endpoint para ficar sabendo. A reativação é explícita.
+- **Os endpoints que falham persistentemente são desativados** automaticamente, [depois de 5 dias em que tudo falhou](/docs/product-webhooks/deliveries#auto-disable), com o motivo registrado. Enquanto isso, as entregas deles esperam. Enviamos um [webhook operacional](/docs/product-webhooks/deliveries#operational) `endpoint.disabled` para os endpoints operacionais do workspace, então inscreva um endpoint para ficar sabendo. A reativação é explícita e envia o que estava esperando.
 
 ## Como se localizar no console {#console}
 

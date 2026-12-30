@@ -2,7 +2,7 @@
 title: "Verificación de firmas"
 description: "El contrato de firma de los webhooks entregados — cabeceras, cómo se construye el HMAC y las tres reglas para comprobarlo."
 publishedAt: 2026-08-05
-updatedAt: 2026-08-05
+updatedAt: 2026-12-30
 kind: concept
 ---
 
@@ -78,7 +78,7 @@ def verify(secret: str, raw_body: bytes, signature: str, timestamp: str) -> bool
 
 ## Cómo responder {#responding}
 
-Devuelve un `2xx` y consideramos hecha la entrega. Cualquier otra cosa — o ninguna respuesta dentro del timeout — cuenta como fallo y entra en el calendario de reintentos.
+Devuelve un `2xx` y consideramos hecha la entrega. Un `410 Gone` la termina en el acto y [desactiva el endpoint](/docs/product-webhooks/deliveries#auto-disable). Cualquier otra cosa — o ninguna respuesta dentro del timeout — cuenta como fallo y entra en el [calendario de reintentos](/docs/product-webhooks/deliveries#retries).
 
 Confirma rápido y haz el trabajo después. Un handler que termina una tarea lenta antes de responder mantiene la entrega abierta, y si supera el timeout el trabajo se hace *y* la entrega se reintenta, lo que te da el duplicado que intentabas evitar. Ponlo en cola, devuelve `200` y procésalo aparte.
 
@@ -92,6 +92,8 @@ curl -sX POST {{WEBHOOKS_BASE_URL}}/v1/endpoints/ep_3f9a/rotate-secret \
 ```
 
 El nuevo secreto se devuelve una sola vez. **No** necesitas manejar dos secretos en tu handler: durante unas 24 horas después de una rotación, firmamos cada entrega con el secreto nuevo y con el anterior, y enviamos ambos tokens en una sola cabecera, `sha256=<new>,sha256=<previous>`. Un verificador que sigue la [regla 2](#rules) y comprueba cada token sigue funcionando todo ese tiempo, tenga el secreto que tenga, así que puedes pasar al nuevo de inmediato.
+
+Solo se guarda un secreto anterior, así que una segunda rotación dentro de esas 24 horas se rechaza con `409 rotation_in_progress`; su `details.overlap_ends_at` indica cuándo es posible la siguiente. Para rotar de todos modos, por ejemplo porque el secreto antiguo se ha filtrado, añade `?force=true`: el secreto más antiguo se descarta en el acto, y un handler que solo conoce ese rechaza todas las entregas a partir de entonces.
 
 El corolario es la trampa: un verificador que compara el valor completo de la cabecera funciona bien justo hasta la primera rotación, y después lo rechaza todo durante un día. Si rotas y las entregas empiezan a fallar la verificación de forma masiva, esa comparación es lo primero que debes revisar.
 

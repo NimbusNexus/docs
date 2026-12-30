@@ -2,7 +2,7 @@
 title: "Entregas y reintentos"
 description: "Lo que le pasa a cada evento después de repartirse — los estados de una entrega, el calendario de reintentos, la cola dead-letter y cómo volver a enviar."
 publishedAt: 2026-10-19
-updatedAt: 2026-10-30
+updatedAt: 2026-12-30
 kind: concept
 ---
 
@@ -17,14 +17,22 @@ Publicar un evento crea una **entrega** por cada endpoint suscrito a su tipo. Un
 | `queued` | Esperando su primer intento. |
 | `sending` | Hay un intento en curso. |
 | `sent` | El endpoint respondió 2xx. Terminado. Una entrega que la [transformación](/docs/product-webhooks/transformations#dropped) de su endpoint decidió no enviar también es `sent`, con `"dropped": true`. |
-| `failed` | El último intento falló y hay otro programado (`next_attempt_at`). También una entrega a la espera de la [transformación pausada](/docs/product-webhooks/transformations#versions) de su endpoint. |
-| `dead` | Sin intentos restantes, retenida sin enviar porque su endpoint debe pasar antes la [verificación](/docs/product-webhooks/endpoint-verification#gated), o fallida en la [transformación](/docs/product-webhooks/transformations#failures) de su endpoint. Se guarda en la cola dead-letter hasta que vuelvas a enviarla. |
+| `failed` | El último intento falló y hay otro programado (`next_attempt_at`). También una entrega que espera (`"held": true`), por ejemplo porque su endpoint está [desactivado](#auto-disable) o la [transformación de su endpoint está en pausa](/docs/product-webhooks/transformations#versions). |
+| `dead` | Sin intentos restantes, terminada por un `410 Gone` del endpoint, retenida sin enviar porque su endpoint debe pasar antes la [verificación](/docs/product-webhooks/endpoint-verification#gated), o fallida en la [transformación](/docs/product-webhooks/transformations#failures) de su endpoint. Se guarda en la cola dead-letter hasta que vuelvas a enviarla. |
 
-Cualquier cosa que no sea un 2xx cuenta como fallo: un estado 4xx o 5xx, un timeout, un error de conexión o de TLS. Cada intento espera una respuesta hasta 10 segundos, o el `delivery_timeout_ms` propio del endpoint (de 100 ms a 60 s).
+Cualquier cosa que no sea un 2xx cuenta como fallo y se vuelve a intentar: un estado 4xx o 5xx, una redirección (nunca las seguimos), un timeout, un error de conexión o de TLS. La única excepción es `410 Gone`, que indica que la dirección ha desaparecido para siempre: la entrega termina en el acto y su endpoint se [desactiva](#auto-disable). Cada intento espera una respuesta hasta 10 segundos, o el `delivery_timeout_ms` propio del endpoint (de 100 ms a 60 s).
 
 ## El calendario de reintentos {#retries}
 
-Una entrega fallida se reintenta a los 30 segundos, después a 1, 2, 4 y 8 minutos, duplicando la espera cada vez hasta una hora entre intentos, hasta llegar al `max_attempts` del endpoint. Tu plan pone un tope a `max_attempts` (5 en Free, 8 en Starter, 10 en Pro).
+Una entrega fallida se vuelve a intentar a los 5 segundos, después a los 5 minutos, 30 minutos, 2 horas, 5 horas y 10 horas, y a partir de ahí cada 10 horas. Cada espera es hasta un 20 % más corta o más larga, para que los reintentos no lleguen todos a la vez. Si tu endpoint responde con una cabecera `Retry-After`, esperamos al menos ese tiempo, hasta un máximo de una hora.
+
+Los intentos terminan en el `max_attempts` del endpoint. Tu plan fija el número máximo, que es también el que recibe un endpoint nuevo si no indicas ninguno:
+
+| Plan | Intentos | El último llega |
+|---|---|---|
+| Free | 5 | unas 2,5 horas después del primero |
+| Starter | 8 | unas 27,5 horas después del primero |
+| Pro | 10 | unos 2 días después del primero |
 
 Si la curva por defecto no le va bien al receptor, dale al endpoint un `retry_schedule` — la espera en segundos antes de cada reintento:
 
@@ -39,7 +47,9 @@ Cada intento envía los mismos bytes, firmados de nuevo con un timestamp nuevo, 
 
 ## Cuando un endpoint no deja de fallar {#auto-disable}
 
-Tras 20 fallos seguidos, un endpoint se desactiva automáticamente, se registra el motivo y enviamos un [webhook operativo](#operational) `endpoint.disabled` para que te enteres. Los eventos nuevos ya no se reparten a él. Arregla el receptor, activa después el endpoint (`POST /v1/endpoints/{id}/enable`, o **Enable** en la consola) y vuelve a entregar lo que se perdió.
+Cuando todos los intentos a un endpoint han fallado durante 5 días, el endpoint se desactiva automáticamente, se registra el motivo y enviamos un [webhook operativo](#operational) `endpoint.disabled` para que te enteres. Antes llega un aviso, `endpoint.degraded`, una sola vez, tras el primer día de fallos. Una sola entrega con éxito interrumpe la cuenta, y el número de intentos fallidos no influye, así que una caída de un fin de semana no desactiva tu endpoint. Un endpoint que responde `410 Gone` se desactiva en el acto.
+
+Mientras un endpoint está desactivado no se pierde nada. Lo que aún se estaba reintentando espera, y también cada evento nuevo al que está suscrito (`"held": true`), durante el tiempo que [se guardan los eventos](#retention). Arregla el receptor y activa después el endpoint (`POST /v1/endpoints/{id}/enable`, o **Enable** en la consola): todo lo que esperaba sale una vez, empezando por lo más antiguo. Solo las entregas que ya habían agotado sus intentos están en la cola dead-letter, para que las [vuelvas a enviar](#replay). Un endpoint que desactivas tú mismo conserva sus entregas de la misma forma.
 
 ## Cómo ver lo que ha pasado {#attempts}
 
@@ -68,9 +78,15 @@ Cuando el endpoint tiene una [transformación](/docs/product-webhooks/transforma
 
 Las cuatro crean nuevos intentos del evento guardado; no publican un evento nuevo, así que el id de evento por el que deduplica tu endpoint sigue siendo el mismo. Un endpoint que debe pasar la [verificación](/docs/product-webhooks/endpoint-verification#gated) y no la ha pasado se rechaza (`409 endpoint_not_verified`) o, en las dos formas en bloque, se deja fuera y se cuenta en `skipped_unverified`.
 
+Una entrega que espera (`"held": true`) sale por sí sola, así que no se puede volver a enviar a mano: volver a entregarla se rechaza (`409 delivery_held`), y las dos formas en bloque la dejan fuera y la cuentan en `skipped_held`.
+
 ## Webhooks operativos {#operational}
 
 Para enterarte de los problemas de entrega sin vigilar la consola, suscribe un endpoint propio a nuestros eventos operativos: `endpoint.disabled`, `endpoint.degraded`, `endpoint.recovered`, `message.attempt.exhausted` (una entrega ha pasado a `dead`) y `transformation.disabled` (una [transformación](/docs/product-webhooks/transformations#failures) se ha desactivado tras fallar). Añade uno en **Operational webhooks** en la consola, o con `POST /v1/operational-endpoints`. Se firman como cualquier otra entrega.
+
+Donde la [verificación es obligatoria](/docs/product-webhooks/endpoint-verification#required), un endpoint operativo también debe superarla y no recibe nada hasta entonces: elige **Verify** junto a él en la consola, o llama a `POST /v1/operational-endpoints/{id}/verify`. Si cambias su URL, vuelve a verificarlo.
+
+Tras 20 intentos fallidos seguidos, un endpoint operativo se desactiva y enviamos un email al propietario del workspace. Los avisos que ya estaban en cola para él esperan y salen cuando lo vuelves a activar (`PATCH /v1/operational-endpoints/{id}` con `{"status": "enabled"}`, o **Enable** en la consola); los que surgen mientras está desactivado no se le envían.
 
 ## Cuánto tiempo se guardan las entregas {#retention}
 

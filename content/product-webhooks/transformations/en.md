@@ -2,7 +2,7 @@
 title: Transformations
 description: Filter, trim, reshape or add credentials to each delivery before it is signed and sent, with a pipeline of declarative steps on every plan or a JavaScript script on paid plans.
 publishedAt: 2026-10-30
-updatedAt: 2026-11-11
+updatedAt: 2026-12-30
 kind: concept
 ---
 
@@ -30,7 +30,7 @@ A transformation is one or the other, and its kind is fixed when it is created. 
 
 On Free, creating or testing a script is refused with `402 not_entitled`. A workspace that leaves its paid plan keeps its scripts and can still rename, pause, detach and delete them, but not save new code, test or resume one, and deliveries to an endpoint that runs one wait until the plan includes scripts again or you detach it. Pipelines keep running on any plan.
 
-Scripts depend on a sandbox service of their own; pipelines don't. While scripts are switched off, the console says so, `GET /v1/plan` reports `transformations_available: false`, and deliveries to an endpoint that runs a script wait. If the sandbox can't take a script at a given moment, saving or testing one answers `503 unavailable` and saves nothing, and a delivery's attempt fails with a message that says so and is retried on the usual schedule.
+Scripts depend on a sandbox service of their own; pipelines don't. While scripts are switched off, the console says so, `GET /v1/plan` reports `transformations_available: false`, and deliveries to an endpoint that runs a script wait. If the sandbox can't take a script at a given moment, saving or testing one answers `503 unavailable` and saves nothing, and a delivery waits (`"held": true`) without using up an attempt, then goes out by itself within about two minutes of the sandbox being back.
 
 `GET /v1/plan` also says what your plan includes: `pipelines` is `true` on every plan, and `transformations` is `true` when it includes scripts. Runs of both kinds are counted, not billed; `transformation_runs` is this month's count.
 
@@ -373,7 +373,7 @@ A script fails when it throws, runs out of time or memory, recurses too deeply, 
 
 We never send the untransformed event instead: the receiver may be a third party the transformation exists to keep data from.
 
-Each failed run counts against the transformation, as failed deliveries count against an endpoint, and a run that sends or drops ends the streak. After 20 failures in a row the transformation is turned off (**turned off after failures** in the console, `auto_disabled` in the API), its endpoints' deliveries wait, and we email the workspace owner and send a `transformation.disabled` [operational webhook](/docs/product-webhooks/deliveries#operational). Fix it, test it and **Resume** it, or send `PATCH /v1/transformations/{id}` with `{"status": "enabled"}`: the deliveries that waited go out, and the dead-lettered ones can be [redelivered](/docs/product-webhooks/deliveries#replay).
+Each failed run counts against the transformation, and a run that sends or drops ends the streak. After 20 failures in a row the transformation is turned off (**turned off after failures** in the console, `auto_disabled` in the API), its endpoints' deliveries wait, and we email the workspace owner and send a `transformation.disabled` [operational webhook](/docs/product-webhooks/deliveries#operational). Fix it, test it and **Resume** it, or send `PATCH /v1/transformations/{id}` with `{"status": "enabled"}`: the deliveries that waited go out, and the dead-lettered ones can be [redelivered](/docs/product-webhooks/deliveries#replay).
 
 ## Limits {#limits}
 

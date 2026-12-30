@@ -2,7 +2,7 @@
 title: "Schnellstart für Webhooks"
 description: "Einen Endpoint registrieren, ein Event veröffentlichen und die signierte Zustellung prüfen — drei Requests und ein Handler."
 publishedAt: 2026-08-05
-updatedAt: 2026-10-19
+updatedAt: 2026-12-30
 kind: quickstart
 ---
 
@@ -135,7 +135,7 @@ def handle(request):
 
     # 3. Only now is the payload trustworthy.
     process(request.json())
-    return Response(status_code=200)          # 2xx = delivered; anything else retries
+    return Response(status_code=200)          # 2xx = delivered; 410 = gone for good; else retried
 ```
 
 Dass die Signatur über die Roh-Bytes geht und nicht über ein neu kodiertes Objekt, ist das Detail, an dem viele scheitern: Parsen und erneutes Serialisieren von JSON ändert die Reihenfolge der Felder und den Leerraum, und die Signatur gilt für die Bytes, die wir gesendet haben. Lesen Sie den Body einmal, bewahren Sie ihn auf, prüfen Sie ihn und parsen Sie ihn erst dann.
@@ -145,16 +145,18 @@ Die vollständige Spezifikation — jeder Header und warum es jede Regel gibt �
 ## 4. Ankunft bestätigen {#confirm}
 
 ```bash
-curl -s "{{WEBHOOKS_BASE_URL}}/v1/deliveries?status=dead" \
+curl -s "{{WEBHOOKS_BASE_URL}}/v1/deliveries?limit=1" \
   -H "Authorization: Bearer $ADMIN_KEY"
 ```
 
-Ein leeres Array `items` bedeutet, dass keine Zustellung ihre Retries ausgeschöpft hat. Wenn Ihr Handler während Schritt 2 nicht erreichbar war, steht die Zustellung hier — beheben Sie das Problem im Handler und spielen Sie die Zustellung dann erneut ab:
+Das ist Ihre neueste Zustellung. Ihr `status` ist `sent`, sobald Ihr Handler mit 2xx geantwortet hat. War der Handler während Schritt 2 nicht erreichbar, ist sie `failed`, und wir [versuchen es weiter](/docs/product-webhooks/deliveries#retries): nach 5 Sekunden, 5 Minuten, 30 Minuten und so weiter. Sie kommt also von selbst an, sobald der Handler wieder läuft. Um sie sofort senden zu lassen, stellen Sie sie erneut zu:
 
 ```bash
 curl -sX POST {{WEBHOOKS_BASE_URL}}/v1/deliveries/dlv_456/redeliver \
   -H "Authorization: Bearer $ADMIN_KEY"
 ```
+
+Nach ihrem letzten Versuch, in Free etwa 2,5 Stunden nach dem ersten, ist eine Zustellung `dead` und wartet in der Dead-Letter-Queue (`?status=dead`), bis Sie sie erneut zustellen.
 
 ## Nächste Schritte {#next-steps}
 

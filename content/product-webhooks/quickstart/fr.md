@@ -2,7 +2,7 @@
 title: "Démarrage rapide Webhooks"
 description: "Enregistrez un endpoint, publiez un événement et vérifiez la livraison signée — trois requêtes et un handler."
 publishedAt: 2026-08-05
-updatedAt: 2026-10-19
+updatedAt: 2026-12-30
 kind: quickstart
 ---
 
@@ -135,7 +135,7 @@ def handle(request):
 
     # 3. Only now is the payload trustworthy.
     process(request.json())
-    return Response(status_code=200)          # 2xx = delivered; anything else retries
+    return Response(status_code=200)          # 2xx = delivered; 410 = gone for good; else retried
 ```
 
 Signer les octets bruts plutôt qu’un objet réencodé est le détail qui piège les gens : analyser puis resérialiser du JSON réordonne les clés et modifie les espaces, et la signature porte sur les octets que nous avons envoyés. Lisez le corps une fois, conservez-le, vérifiez, puis analysez.
@@ -145,16 +145,18 @@ Le contrat complet — chaque header, et la raison d’être de chaque règle �
 ## 4. Confirmer qu’elle est arrivée {#confirm}
 
 ```bash
-curl -s "{{WEBHOOKS_BASE_URL}}/v1/deliveries?status=dead" \
+curl -s "{{WEBHOOKS_BASE_URL}}/v1/deliveries?limit=1" \
   -H "Authorization: Bearer $ADMIN_KEY"
 ```
 
-Un tableau `items` vide signifie que rien n’a épuisé ses réessais. Si votre handler était en panne pendant l’étape 2, la livraison sera ici — réparez le handler, puis rejouez-la :
+Voici votre livraison la plus récente. Son `status` est `sent` dès que votre handler a répondu 2xx. Si le handler était en panne pendant l’étape 2, il est `failed`, et nous [continuons d’essayer](/docs/product-webhooks/deliveries#retries) : après 5 secondes, 5 minutes, 30 minutes et ainsi de suite, si bien que la livraison arrive d’elle-même une fois le handler rétabli. Pour qu’elle soit envoyée tout de suite, relivrez-la :
 
 ```bash
 curl -sX POST {{WEBHOOKS_BASE_URL}}/v1/deliveries/dlv_456/redeliver \
   -H "Authorization: Bearer $ADMIN_KEY"
 ```
+
+Après sa dernière tentative, sur Free environ 2,5 heures après la première, une livraison est `dead` et attend dans la dead-letter queue (`?status=dead`) que vous la relivriez.
 
 ## Étapes suivantes {#next-steps}
 

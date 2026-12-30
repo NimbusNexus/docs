@@ -2,7 +2,7 @@
 title: "Transformaciones"
 description: "Filtra, recorta, adapta o añade credenciales a cada entrega antes de que se firme y se envíe: con una pipeline de pasos declarativos en todos los planes o con un script de JavaScript en los planes de pago."
 publishedAt: 2026-10-30
-updatedAt: 2026-11-11
+updatedAt: 2026-12-30
 kind: concept
 ---
 
@@ -30,7 +30,7 @@ Una transformación es una cosa u otra, y su tipo queda fijado al crearla. Un en
 
 En Free, crear o probar un script se rechaza con `402 not_entitled`. Un workspace que deja su plan de pago conserva sus scripts y todavía puede renombrarlos, pausarlos, desvincularlos y borrarlos, pero no guardar código nuevo, ni probar ni reanudar ninguno; las entregas a un endpoint que ejecuta uno esperan hasta que el plan vuelva a incluir scripts o hasta que lo desvincules. Las pipelines siguen ejecutándose en cualquier plan.
 
-Los scripts dependen de un servicio sandbox propio; las pipelines no. Mientras los scripts están desactivados, la consola lo indica, `GET /v1/plan` devuelve `transformations_available: false` y las entregas a un endpoint que ejecuta un script esperan. Si el sandbox no puede aceptar un script en un momento dado, guardar o probar uno responde `503 unavailable` y no guarda nada, y el intento de una entrega falla con un mensaje que lo indica y se reintenta según el calendario habitual.
+Los scripts dependen de un servicio sandbox propio; las pipelines no. Mientras los scripts están desactivados, la consola lo indica, `GET /v1/plan` devuelve `transformations_available: false` y las entregas a un endpoint que ejecuta un script esperan. Si el sandbox no puede aceptar un script en un momento dado, guardar o probar uno responde `503 unavailable` y no guarda nada, y una entrega espera (`"held": true`) sin gastar un intento y sale por sí sola como mucho unos dos minutos después de que el sandbox vuelva a estar disponible.
 
 `GET /v1/plan` también indica qué incluye tu plan: `pipelines` es `true` en todos los planes, y `transformations` es `true` cuando incluye scripts. Las ejecuciones de ambos tipos se cuentan, pero no se facturan; `transformation_runs` es el recuento de este mes.
 
@@ -373,7 +373,7 @@ Un script falla cuando lanza una excepción, se queda sin tiempo o sin memoria, 
 
 Nunca enviamos en su lugar el evento sin transformar: el receptor puede ser un tercero, y la transformación puede estar ahí precisamente para ocultarle datos.
 
-Cada ejecución fallida cuenta en contra de la transformación, igual que las entregas fallidas cuentan en contra de un endpoint, y una ejecución que envía o descarta corta la racha. Tras 20 fallos seguidos, la transformación se desactiva (**turned off after failures** en la consola, `auto_disabled` en la API), las entregas de sus endpoints quedan a la espera, y enviamos un email al propietario del workspace y un [webhook operativo](/docs/product-webhooks/deliveries#operational) `transformation.disabled`. Arréglala, pruébala y reanúdala con **Resume**, o envía `PATCH /v1/transformations/{id}` con `{"status": "enabled"}`: las entregas que esperaban salen, y las que fueron a la cola dead-letter se pueden [volver a entregar](/docs/product-webhooks/deliveries#replay).
+Cada ejecución fallida cuenta en contra de la transformación, y una ejecución que envía o descarta corta la racha. Tras 20 fallos seguidos, la transformación se desactiva (**turned off after failures** en la consola, `auto_disabled` en la API), las entregas de sus endpoints quedan a la espera, y enviamos un email al propietario del workspace y un [webhook operativo](/docs/product-webhooks/deliveries#operational) `transformation.disabled`. Arréglala, pruébala y reanúdala con **Resume**, o envía `PATCH /v1/transformations/{id}` con `{"status": "enabled"}`: las entregas que esperaban salen, y las que fueron a la cola dead-letter se pueden [volver a entregar](/docs/product-webhooks/deliveries#replay).
 
 ## Límites {#limits}
 
