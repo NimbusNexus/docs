@@ -2,13 +2,13 @@
 title: "SDK de TypeScript"
 description: "Cliente tipado para la API REST de NimbusNexus. ESM + CJS, Node 20+, compatible con navegadores."
 publishedAt: 2026-05-20
-updatedAt: 2026-05-20
+updatedAt: 2027-01-02
 kind: sdk
 ---
 
 # SDK de TypeScript
 
-> **Estado: versión preliminar.** El SDK está en desarrollo activo. Esta página documenta la forma de la v1.0; hasta que se publique el paquete, usa directamente la API REST según [Autenticación](/docs/authentication) y [Convenciones](/docs/conventions).
+> **Estado: versión preliminar.** El SDK está en desarrollo activo. Esta página documenta la forma de la v1.0; hasta que se publique el paquete, usa directamente la API REST como se indica en [Autenticación](/docs/authentication) y [Convenciones](/docs/conventions).
 
 Un cliente de TypeScript tipado que envuelve la API REST v1. Publicación dual ESM + CJS, Node 20+ y ejecución en el navegador. Se genera a partir de la especificación OpenAPI en producción, así que los tipos están sincronizados con la API por construcción.
 
@@ -56,11 +56,11 @@ while (vm.state !== 'running') {
 
 ## Principios de diseño {#design}
 
-- **Tipado de principio a fin.** Cuerpos de petición, parámetros de query, formas de respuesta — cada endpoint expone su esquema OpenAPI completo como un tipo de TypeScript. Sin `any` ni conversiones con `as` en tu código.
-- **Refleja la API REST.** `nn.vms.list()` es `GET /v1/vms`. `nn.databases.snapshots.list(dbId)` es `GET /v1/databases/{dbId}/snapshots`. Sin métodos de conveniencia a medida que se alejen de la API.
-- **Idempotencia por defecto.** Cada llamada de escritura genera automáticamente una `Idempotency-Key` (UUID v4). Sustitúyela con `{ idempotencyKey: '...' }` si necesitas una clave estable entre reintentos por tu parte.
-- **Reintenta los 429 y 5xx.** La configuración por defecto reintenta con backoff exponencial + jitter ante `429`, `502`, `503` y `504`. Desactívalo con `{ retries: 0 }` si prefieres gestionarlo tú.
-- **Sin dependencias en tiempo de ejecución en el bundle del navegador.** En el servidor se añade `node:crypto` para los helpers de verificación HMAC; el bundle del navegador no tiene dependencias.
+- **Tipado de principio a fin.** Cuerpos de petición, parámetros de consulta, formas de respuesta — cada endpoint expone su esquema OpenAPI completo como un tipo de TypeScript. Sin `any` ni conversiones con `as` en tu código.
+- **Refleja la API REST.** `nn.vms.list()` es `GET /v1/vms`. `nn.databases.snapshots.list(dbId)` es `GET /v1/databases/{dbId}/snapshots`. No hay métodos de conveniencia propios que se desvíen de la API.
+- **Idempotencia de forma predeterminada.** Cada llamada de escritura genera automáticamente una `Idempotency-Key` (UUID v4). Puedes reemplazarla con `{ idempotencyKey: '...' }` si necesitas una clave estable entre tus propios reintentos.
+- **Reintenta los 429 y 5xx.** La configuración predeterminada reintenta con backoff exponencial y jitter ante `429`, `502`, `503` y `504`. Desactiva los reintentos con `{ retries: 0 }` si prefieres manejarlos tú.
+- **Sin dependencias en tiempo de ejecución en el bundle del navegador.** En el servidor se agrega `node:crypto` para los helpers de verificación HMAC; el bundle del navegador no tiene dependencias.
 
 ## Configuración {#config}
 
@@ -97,7 +97,7 @@ export async function POST(req: Request) {
 }
 ```
 
-El verificador se encarga del HMAC + la comparación en tiempo constante + la comprobación de la ventana de replay. No escribas el tuyo propio — equivocarse en cualquiera de ellos es el patrón habitual de suplantación de webhooks.
+El verificador se encarga del HMAC + la comparación en tiempo constante + la verificación de la ventana de replay. No escribas el tuyo propio — equivocarse en cualquiera de esos puntos es el patrón habitual de suplantación de webhooks.
 
 ## Helper de paginación {#pagination}
 
@@ -117,14 +117,14 @@ for await (const vm of nn.vms.listAll({ region: 'us-east-1' })) {
 
 ## Estado actual {#status}
 
-El SDK se está generando a partir de la especificación OpenAPI, pero todavía no se ha publicado. Mientras tanto:
+El SDK se está generando a partir de la especificación OpenAPI, pero todavía no se publicó. Mientras tanto:
 
 - Usa directamente la API REST. La autenticación y las convenciones están documentadas y son estables.
 - La forma del SDK que muestra esta página es el diseño de API con el que nos comprometemos; no cambiará antes de la v1.0.
-- Suscríbete al changelog en [{{BASE_URL}}/changelog]({{BASE_URL}}/changelog) para enterarte del anuncio de la versión.
+- Suscríbete al changelog en [{{BASE_URL}}/changelog]({{BASE_URL}}/changelog) para enterarte cuando anunciemos el lanzamiento.
 
 ## Próximos pasos {#next-steps}
 
 - [Autenticación](/docs/authentication) — qué hace `apiKey` en la petición HTTP.
-- [Webhooks de la plataforma](/docs/webhooks) — qué comprueba `verifyWebhook`.
+- [Webhooks de la plataforma](/docs/webhooks) — qué verifica `verifyWebhook`.
 - [Paginación](/docs/pagination) — qué recorren `listAll` y `listPages`.

@@ -1,8 +1,8 @@
 ---
 title: "Paginación"
-description: "Cómo pagina sus listas cada API, con limit y offset o marker, y cómo saber que has llegado al final."
+description: "Cómo pagina sus listas cada API, con limit y offset o marker, y cómo saber que llegaste al final."
 publishedAt: 2026-05-20
-updatedAt: 2026-11-11
+updatedAt: 2027-01-02
 kind: concept
 ---
 
@@ -14,8 +14,8 @@ NimbusNexus tiene dos tipos de API, y paginan las listas de forma distinta. Las 
 
 La mayoría de las listas de Webhooks, Inboxes, Request Bins y Transforms aceptan dos parámetros de query:
 
-- `limit` — tamaño de página. Por defecto 50, máximo 200. Por encima de 200, la petición no supera la validación: `422` `validation_error` ([Errores](/docs/errors#codes-validation)).
-- `offset` — cuántos elementos saltar. Por defecto 0, máximo 10.000.
+- `limit` — tamaño de página. Valor predeterminado 50, máximo 200. Por encima de 200, la petición no pasa la validación: `422` `validation_error` ([Errores](/docs/errors#codes-validation)).
+- `offset` — cuántos elementos saltar. Valor predeterminado 0, máximo 10,000.
 
 Cada lista responde con sus elementos y el offset siguiente:
 
@@ -28,7 +28,7 @@ Cada lista responde con sus elementos y el offset siguiente:
 
 Pasa `next_offset` de vuelta como `offset` para pedir la página siguiente. Cuando es `null`, estás en la última página.
 
-Un offset cuenta posiciones, así que un elemento creado o borrado mientras recorres una lista puede hacer que veas otro elemento dos veces, o que te saltes uno. Si eso importa, compara los ids. Mantén los mismos filtros durante todo el recorrido y vuelve a empezar desde el offset 0 cuando los cambies.
+Un offset cuenta posiciones, así que un elemento creado o eliminado mientras recorres una lista puede hacer que veas otro elemento dos veces, o que te saltes uno. Si eso importa, compara los ids. Mantén los mismos filtros durante todo el recorrido y vuelve a empezar desde el offset 0 cuando los cambies.
 
 Tres casos funcionan de otra forma:
 
@@ -42,7 +42,7 @@ La mayoría de las listas, como `GET /api/v1/instance/`, responden con la lista 
 
 ### `limit` y `marker` {#marker}
 
-`marker` es el último elemento que has visto: su id o, en el almacenamiento de objetos, su nombre. La respuesta empieza después de él.
+`marker` es el último elemento que viste: su id o, en el almacenamiento de objetos, su nombre. La respuesta empieza después de él.
 
 - Imágenes de VM: `GET /api/v1/image/`.
 - DNS: `GET /api/v1/zones/`, `GET /api/v1/recordsets/`, `GET /api/v1/zones/{zone_id}/recordsets/`, `GET /api/v1/zones/{zone_id}/ptr/` y `GET /api/v1/zones/{zone_id}/shares/`.
@@ -54,12 +54,12 @@ Estas respuestas solo contienen `data`, sin nada que indique si quedan más. Sig
 
 `offset` es cuántos elementos saltar.
 
-- Backups de volúmenes: `GET /api/v1/backup_restore/volume_backups/`, con un `limit` por defecto de 10.
+- Backups de volúmenes: `GET /api/v1/backup_restore/volume_backups/`, con un `limit` predeterminado de 10.
 - Programaciones de backups: `GET /api/v1/backup_restore/backup_scheduler/list` y `GET /api/v1/backup_restore/volume_scheduler/list`.
 - Conexiones de almacenamiento externo: `GET /api/v1/external/connections/`.
-- Notificaciones: `GET /api/v1/notifications/list`, con un `limit` por defecto de 50 y un máximo de 200.
+- Notificaciones: `GET /api/v1/notifications/list`, con un `limit` predeterminado de 50 y un máximo de 200.
 
-Estas respuestas también llevan `total`, el número de elementos de todas las páginas, así que has llegado al final cuando has leído esa cantidad.
+Estas respuestas también llevan `total`, el número de elementos de todas las páginas, así que llegas al final cuando ya leíste esa cantidad.
 
 ## Recorrer las páginas {#walking}
 
@@ -115,9 +115,9 @@ async function listAllZones() {
 
 Cada página es una petición y cuenta para el [límite de tasa](/docs/rate-limiting).
 
-## Ordenación {#sort}
+## Ordenamiento {#sort}
 
-Las listas que se pueden ordenar indican sus parámetros en sus páginas de referencia. En la API de infraestructura, son `sort_by` y `sort_desc` en las listas con `offset` que se pueden ordenar, y `sort_key` y `sort_dir` en las imágenes de VM y los conjuntos de registros DNS. Mantén la misma ordenación durante todo el recorrido.
+Las listas que se pueden ordenar indican sus parámetros en sus páginas de referencia. En la API de infraestructura, son `sort_by` y `sort_desc` en las listas con `offset` que se pueden ordenar, y `sort_key` y `sort_dir` en las imágenes de VM y los conjuntos de registros DNS. Mantén el mismo orden durante todo el recorrido.
 
 ## Próximos pasos {#next-steps}
 

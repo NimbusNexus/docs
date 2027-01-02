@@ -2,13 +2,13 @@
 title: "Configura un SDK"
 description: "Instala el SDK de Webhooks para Python, TypeScript o Go, autentícalo con una clave de API y haz una primera llamada."
 publishedAt: 2026-10-19
-updatedAt: 2026-10-19
+updatedAt: 2027-01-02
 kind: sdk
 ---
 
 # Configura un SDK
 
-Webhooks tiene SDKs oficiales para Python, TypeScript y Go, todos en la versión {{WEBHOOKS_SDK_VERSION}}. Reintentan los fallos transitorios, verifican las firmas de los webhooks y pueden guardar eventos en buffer mientras la API no está disponible. Elige un lenguaje en la parte superior de la página y todos los ejemplos lo siguen.
+Webhooks tiene SDKs oficiales para Python, TypeScript y Go, todos en la versión {{WEBHOOKS_SDK_VERSION}}. Reintentan las fallas transitorias, verifican las firmas de los webhooks y pueden guardar eventos en buffer mientras la API no está disponible. Elige un lenguaje en la parte superior de la página y todos los ejemplos lo siguen.
 
 Inboxes y códigos QR todavía no tienen SDK; llámalos [por REST](/docs/setup/rest). La [Referencia de la API](/docs/reference) muestra cada una de sus llamadas con el cliente HTTP habitual de tu lenguaje. Tampoco hay todavía SDKs para Infraestructura (VMs, almacenamiento, red).
 
@@ -80,7 +80,7 @@ for _, d := range page.Items {
 }
 ```
 
-Una lista vacía significa que la clave funciona y que todavía no se ha entregado nada. Para publicar tu primer evento, sigue el [Inicio rápido de Webhooks](/docs/product-webhooks/quickstart).
+Una lista vacía significa que la clave funciona y que todavía no se entregó nada. Para publicar tu primer evento, sigue el [Inicio rápido de Webhooks](/docs/product-webhooks/quickstart).
 
 ## Próximos pasos {#next-steps}
 

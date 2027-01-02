@@ -2,7 +2,7 @@
 title: "Solicitudes de región"
 description: "Pide a NimbusNexus que abra una región que todavía no ofrece."
 publishedAt: 2026-05-21
-updatedAt: 2026-11-03
+updatedAt: 2027-01-02
 kind: reference
 openapiTag: region-requests
 ---
@@ -13,7 +13,7 @@ Una sesión iniciada puede usar cualquier región que ofrezca NimbusNexus: `GET 
 
 Una solicitud de región no cambia las cuotas. Para aumentar un límite, envía una solicitud de cuota con `POST /api/v1/quota-request/` (consulta [Cuotas](/docs/api/quotas)).
 
-`POST /api/v1/account/region-requests` es la base del formulario "solicitar una región" de la web de NimbusNexus, así que no necesita iniciar sesión. Envía un `email` y un `regionCode`: uno de `ams`, `par`, `mad`, `sto`, `mil`, `waw`, `dxb`, `tlv`, `bom`, `icn`, `hkg`, `cgk`, `gru`, `mex`, `yyz` o `jnb`, o `__other` con el lugar en `regionOtherText`. `company` y `note` son opcionales. La respuesta es solo `success`: no se aprueba ni se concede nada. Contamos las solicitudes para ver dónde hay demanda.
+`POST /api/v1/account/region-requests` es la base del formulario "solicitar una región" del sitio web de NimbusNexus, así que no necesita iniciar sesión. Envía un `email` y un `regionCode`: uno de `ams`, `par`, `mad`, `sto`, `mil`, `waw`, `dxb`, `tlv`, `bom`, `icn`, `hkg`, `cgk`, `gru`, `mex`, `yyz` o `jnb`, o `__other` con el lugar en `regionOtherText`. `company` y `note` son opcionales. La respuesta es solo `success`: no se aprueba ni se concede nada. Contamos las solicitudes para ver dónde hay demanda.
 
 ## Próximos pasos {#next-steps}
 

@@ -1,8 +1,8 @@
 ---
 title: "CLI de Webhooks"
-description: "nn-webhooks — un único binario estático para publicar eventos, gestionar endpoints y vaciar la cola dead-letter."
+description: "nn-webhooks — un único binario estático para publicar eventos, administrar endpoints y vaciar la cola dead-letter."
 publishedAt: 2026-08-05
-updatedAt: 2026-10-20
+updatedAt: 2027-01-02
 kind: cli
 ---
 
@@ -10,7 +10,7 @@ kind: cli
 
 `nn-webhooks` es la interfaz de línea de comandos de [NimbusNexus Webhooks](/docs/product-webhooks). Un único binario estático — sin entorno de ejecución, sin virtualenv, sin nada que instalar antes. Hoy es la única CLI de NimbusNexus; todavía no hay una CLI para Infraestructura.
 
-Esa es toda la razón de que esté escrita en Go. Un operador que vacía una cola dead-letter a las tres de la madrugada suele estar en una máquina en la que no hay nada instalado, y "primero instala el entorno de ejecución de un lenguaje" no es un paso aceptable en plena incidencia.
+Esa es toda la razón de que esté escrita en Go. Un operador que vacía una cola dead-letter a las tres de la madrugada suele estar en una máquina en la que no hay nada instalado, y "primero instala el entorno de ejecución de un lenguaje" no es un paso aceptable en pleno incidente.
 
 ## Instalación {#install}
 
@@ -23,7 +23,7 @@ brew install nimbusnexus/tap/nn-webhooks
 nn-webhooks version
 ```
 
-En Linux, o en macOS sin Homebrew, descarga el archivo comprimido, compruébalo con las sumas de comprobación de la versión y pon el binario en tu `PATH`. Asigna a `OS` el valor `linux` o `darwin`, y a `ARCH`, `amd64` o `arm64`:
+En Linux, o en macOS sin Homebrew, descarga el archivo comprimido, verifícalo con las sumas de verificación de la versión y pon el binario en tu `PATH`. Asigna a `OS` el valor `linux` o `darwin`, y a `ARCH`, `amd64` o `arm64`:
 
 ```bash
 VERSION={{WEBHOOKS_CLI_VERSION}}
@@ -38,7 +38,7 @@ sudo install -m 0755 nn-webhooks /usr/local/bin/nn-webhooks
 nn-webhooks version
 ```
 
-El paso de la suma de comprobación debe imprimir `OK` para el archivo comprimido; si no lo hace, detente ahí. Windows usa los archivos `.zip`: [Configura la CLI](/docs/setup/cli#windows) tiene los pasos para PowerShell.
+El paso de la suma de verificación debe imprimir `OK` para el archivo comprimido; si no lo hace, detente ahí. Windows usa los archivos `.zip`: [Configura la CLI](/docs/setup/cli#windows) tiene los pasos para PowerShell.
 
 Con la cadena de herramientas de Go (1.25 o posterior), compílala en su lugar desde el código fuente:
 
@@ -54,13 +54,13 @@ nn-webhooks whoami        # the workspace, key name, permissions and expiry
 nn-webhooks logout        # revokes that key and removes the profile
 ```
 
-`login` imprime un código corto y abre [{{ACCOUNT_BASE_URL}}/device]({{ACCOUNT_BASE_URL}}/device) en tu navegador. Inicia sesión como de costumbre, comprueba que el código de la página coincide con el de tu terminal y aprueba. La CLI guarda entonces en su perfil una clave de API llamada `nn-webhooks on <your hostname>`. La clave es válida durante 90 días y aparece en **API keys** en la consola, donde puedes revocarla en cualquier momento.
+`login` imprime un código corto y abre [{{ACCOUNT_BASE_URL}}/device]({{ACCOUNT_BASE_URL}}/device) en tu navegador. Inicia sesión como de costumbre, verifica que el código de la página coincida con el de tu terminal y aprueba. La CLI guarda entonces en su perfil una clave de API llamada `nn-webhooks on <your hostname>`. La clave es válida durante 90 días y aparece en **API keys** en la consola, donde puedes revocarla en cualquier momento.
 
-Un propietario o administrador del workspace aprueba la solicitud, y puede restringir sus permisos (**Read & write**, **Publish** o **Read**) o limitar la clave a un proyecto. Un miembro ve la solicitud pero no puede aprobarla: pídeselo a un administrador, o [configura](#configure) una clave que un administrador haya creado para ti.
+Un propietario o administrador del espacio de trabajo aprueba la solicitud, y puede restringir sus permisos (**Read & write**, **Publish** o **Read**) o limitar la clave a un proyecto. Un miembro ve la solicitud pero no puede aprobarla: pídeselo a un administrador, o [configura](#configure) una clave que un administrador haya creado para ti.
 
-Aprueba solo un inicio de sesión que hayas empezado tú. Un código que te envíe otra persona le daría acceso a tu workspace.
+Aprueba solo un inicio de sesión que tú mismo hayas iniciado. Un código que te envíe otra persona le daría acceso a tu espacio de trabajo.
 
-En una máquina sin navegador, como una sesión SSH o un contenedor, ejecuta `nn-webhooks login --no-browser` y abre el enlace impreso en cualquier dispositivo. El código es válido durante 15 minutos. Volver a iniciar sesión sustituye la clave del perfil y revoca la anterior.
+En una máquina sin navegador, como una sesión SSH o un contenedor, ejecuta `nn-webhooks login --no-browser` y abre el enlace impreso en cualquier dispositivo. El código es válido durante 15 minutos. Volver a iniciar sesión reemplaza la clave del perfil y revoca la anterior.
 
 ## Configuración {#configure}
 
@@ -71,9 +71,9 @@ nn-webhooks configure     # prompts for the API URL and key
 nn-webhooks whoami        # what would be used, and where it came from
 ```
 
-`nn-webhooks keys create` y `keys revoke` siguen en el binario y siguen apareciendo en `--help`, pero las rutas `/v1/api-keys` que usan se eliminaron, así que ahora ambos fallan con un `404`. Emite una clave en tu consola de la cuenta de NimbusNexus, en **API keys**, eligiendo **Webhooks** como producto — consulta [Cómo obtener acceso](/docs/product-webhooks#access). Una clave `whsk_…` de antes del cambio ya no sirve para autenticarse, así que un perfil que todavía tenga una hay que reconfigurarlo con una de sustitución.
+`nn-webhooks keys create` y `keys revoke` siguen en el binario y siguen apareciendo en `--help`, pero las rutas `/v1/api-keys` que usan se eliminaron, así que ahora ambos fallan con un `404`. Emite una clave en la consola de tu cuenta de NimbusNexus, en **API keys**, eligiendo **Webhooks** como producto — consulta [Cómo obtener acceso](/docs/product-webhooks#access). Una clave `whsk_…` de antes del cambio ya no sirve para autenticarse, así que hay que reconfigurar con un reemplazo cualquier perfil que todavía tenga una.
 
-Las credenciales se guardan en `$XDG_CONFIG_HOME/nn-webhooks/credentials.json` — o en `~/.config/nn-webhooks/credentials.json` si `XDG_CONFIG_HOME` no está definida, como ocurre por defecto en macOS — con modo `0600`, como **perfiles con nombre**, así que un segundo despliegue es una opción en lugar de sobrescribir el primero:
+Las credenciales se guardan en `$XDG_CONFIG_HOME/nn-webhooks/credentials.json` — o en `~/.config/nn-webhooks/credentials.json` si `XDG_CONFIG_HOME` no está definida, como ocurre de forma predeterminada en macOS — con modo `0600`, como **perfiles con nombre**, así que para un segundo despliegue basta con una opción, sin sobrescribir el primero:
 
 ```bash
 nn-webhooks --profile staging configure --url {{WEBHOOKS_BASE_URL}}
@@ -88,9 +88,9 @@ export NN_WEBHOOKS_API_KEY="<your-api-key>"
 nn-webhooks deliveries list --status dead
 ```
 
-La precedencia es `--api-key`, después `$NN_WEBHOOKS_API_KEY` y después el perfil — y `whoami` indica **cuál ha ganado**. Esto importa más de lo que parece: una variable de entorno antigua que oculta sin avisar el perfil que acabas de escribir es la confusión habitual, y un simple "configured" no puede explicarlo.
+La precedencia es `--api-key`, después `$NN_WEBHOOKS_API_KEY` y después el perfil — y `whoami` indica **cuál ganó**. Esto importa más de lo que parece: una variable de entorno obsoleta que oculta sin avisar el perfil que acabas de escribir es la confusión habitual, y un simple "configured" no puede explicarlo.
 
-La clave en sí nunca se imprime, solo sus cuatro últimos caracteres. La salida de un comando de diagnóstico es justo lo que acaba pegado en un ticket de soporte.
+La clave en sí nunca se imprime, solo sus cuatro últimos caracteres. La salida de un comando de diagnóstico es justo lo que termina pegado en un ticket de soporte.
 
 ## Comandos {#commands}
 
@@ -113,9 +113,9 @@ nn-webhooks verify --secret whsec_... --signature sha256=... --timestamp 1785984
 
 Las suscripciones se indican como `kind:pattern`, y se pueden repetir — `--subscribe prefix:deploy.` o
 `--subscribe exact:deploy.completed`. Los valores que se pasan a `--set` se interpretan como JSON y, si no lo son,
-como cadena, y `null` borra un campo.
+como cadena, y `null` vacía un campo.
 
-`update` no puede cambiar las suscripciones, porque webhookd las ignora en un PATCH: `replace-subscriptions` fija la lista completa de una vez, sustituyendo la que había, y `--none` da de baja el endpoint de todo.
+`update` no puede cambiar las suscripciones, porque webhookd las ignora en un PATCH: `replace-subscriptions` fija la lista completa de una vez, reemplazando la que había, y `--none` cancela todas las suscripciones del endpoint.
 
 Todo imprime JSON, así que se puede pasar a `jq` por una tubería sin tener que recordar una opción `--format`:
 
@@ -124,7 +124,7 @@ nn-webhooks deliveries list --status dead | jq -r '.items[].id' | \
   xargs -n1 nn-webhooks deliveries redeliver
 ```
 
-`nn-webhooks verify` comprueba un webhook que has recibido — útil para confirmar que un rechazo de tu handler se debe a la firma y no a cómo trata el cuerpo el framework, que es el culpable más habitual. Pasa `--timestamp`: sin él, el HMAC se calcula solo sobre el cuerpo, lo que nunca coincide con una entrega real, así que todas las comprobaciones fallan. Imprime `ok`/`failed` en lugar de JSON, y termina con el código de salida 0/1.
+`nn-webhooks verify` verifica un webhook que recibiste — útil para confirmar que un rechazo de tu handler se debe a la firma y no a cómo trata el cuerpo el framework, que es el culpable más común. Pasa `--timestamp`: sin él, el HMAC se calcula solo sobre el cuerpo, lo que nunca coincide con una entrega real, así que todas las verificaciones fallan. Imprime `ok`/`failed` en lugar de JSON, y termina con el código de salida 0/1.
 
 ## Versiones {#versions}
 
@@ -132,10 +132,10 @@ nn-webhooks deliveries list --status dead | jq -r '.items[].id' | \
 nn-webhooks version
 ```
 
-Se muestran dos números, y pueden ser distintos con toda legitimidad:
+Se muestran dos números, y es válido que no coincidan:
 
 - `version` — la versión de la que procede este binario, grabada en tiempo de compilación
-- `sdk` — la librería cliente compilada en él
+- `sdk` — la biblioteca cliente compilada en él
 
 Un binario compilado desde el código fuente no tiene ninguna etiqueta que mostrar, así que indica la versión del SDK con el sufijo `+source` en lugar de presentarse como una versión publicada.
 
@@ -143,5 +143,5 @@ Un binario compilado desde el código fuente no tiene ninguna etiqueta que mostr
 
 - [SDKs](/docs/product-webhooks/sdks) — las mismas operaciones desde el código de tu aplicación.
 - [Inicio rápido](/docs/product-webhooks/quickstart) — el flujo que automatizan estos comandos.
-- [Verificación de firmas](/docs/product-webhooks/signatures) — lo que comprueba `nn-webhooks verify`.
+- [Verificación de firmas](/docs/product-webhooks/signatures) — lo que verifica `nn-webhooks verify`.
 - [Resumen de Webhooks](/docs/product-webhooks) — los objetos y la semántica de entrega.

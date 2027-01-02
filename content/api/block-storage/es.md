@@ -1,8 +1,8 @@
 ---
 title: "Almacenamiento en bloques"
-description: "Volúmenes persistentes para VMs — crea, conecta, desconecta, amplía y borra."
+description: "Volúmenes persistentes para VMs — crea, conecta, desconecta, amplía y elimina."
 publishedAt: 2026-05-19
-updatedAt: 2026-11-03
+updatedAt: 2027-01-02
 kind: reference
 ---
 
@@ -12,7 +12,7 @@ Los volúmenes de bloques son discos persistentes que conectas a VMs. Cada volum
 
 ## Tipos de volumen {#tiers}
 
-`GET /api/v1/storage/artifacts` lista lo que puedes crear en la región de tu sesión: los tipos de volumen en `types` y las opciones de almacenamiento con precio en `volume_options`. `POST /api/v1/storage/` recibe el `size` en GB y el `volume_type`, una de las etiquetas de `volume_options`, que fija el precio. Los campos opcionales son un `type` de `types`, un `name`, una `description`, una `image` a partir de la que crear el volumen y `subscription`, el plan de facturación (por defecto, `Hourly`).
+`GET /api/v1/storage/artifacts` lista lo que puedes crear en la región de tu sesión: los tipos de volumen en `types` y las opciones de almacenamiento con precio en `volume_options`. `POST /api/v1/storage/` recibe el `size` en GB y el `volume_type`, una de las etiquetas de `volume_options`, que fija el precio. Los campos opcionales son un `type` de `types`, un `name`, una `description`, una `image` a partir de la que crear el volumen y `subscription`, el plan de facturación (`Hourly` de forma predeterminada).
 
 Un volumen conserva su tipo durante toda su vida: no hay ninguna llamada para cambiarlo. Los precios por `volume_type` están en [Datos de precios](/docs/api/pricing-data).
 
@@ -24,15 +24,15 @@ Un volumen conserva su tipo durante toda su vida: no hay ninguna llamada para ca
 - `in-use` — vinculado a una VM. Visible dentro de la VM como dispositivo de bloques (`/dev/vdb`, `/dev/vdc`, …).
 - `detaching` → `available` — desconectándose de una VM. Desmonta el sistema de archivos dentro de la VM antes de desconectarlo.
 
-Desconectar es una llamada distinta de borrar. Borrar una VM borra el volumen de arranque creado a partir de su imagen; los volúmenes que conectaste, o que pasaste en `volumes` al crear la VM, quedan `available`.
+Desconectar es una llamada distinta de eliminar. Eliminar una VM elimina el volumen de arranque creado a partir de su imagen; los volúmenes que conectaste, o que pasaste en `volumes` al crear la VM, quedan `available`.
 
-`DELETE /api/v1/storage/` destruye los volúmenes cuyos ids indicas en `ids`. Un volumen borrado **no se puede recuperar**, así que haz antes un backup si quieres una copia recuperable. Con `cascade: true`, los snapshots del volumen se borran junto con él.
+`DELETE /api/v1/storage/` destruye los volúmenes cuyos ids indicas en `ids`. Un volumen eliminado **no se puede recuperar**, así que haz antes un backup si quieres una copia recuperable. Con `cascade: true`, los snapshots del volumen se eliminan junto con él.
 
-## Redimensionado {#resize}
+## Cambio de tamaño {#resize}
 
-`POST /api/v1/storage/resize` con `{"volume_id": "…", "new_size": 500}` amplía un volumen a 500 GB. `new_size` debe ser mayor que el tamaño actual; cualquier otro valor responde `400`. El sistema de archivos de dentro de la VM necesita una llamada aparte a `resize2fs` / `xfs_growfs` para ocupar el espacio nuevo.
+`POST /api/v1/storage/resize` con `{"volume_id": "…", "new_size": 500}` amplía un volumen a 500 GB. `new_size` debe ser mayor que el tamaño actual; con cualquier otro valor, la llamada responde `400`. El sistema de archivos de dentro de la VM necesita una llamada aparte a `resize2fs` / `xfs_growfs` para ocupar el espacio nuevo.
 
-No se puede reducir. Para hacerlo más pequeño: crea un volumen nuevo más pequeño, conéctalo, copia los datos y desconecta el antiguo.
+No se puede reducir. Para hacerlo más pequeño: crea un volumen nuevo más pequeño, conéctalo, copia los datos y desconecta el anterior.
 
 ## Snapshots {#snapshots}
 

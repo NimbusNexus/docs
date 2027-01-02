@@ -2,7 +2,7 @@
 title: "Imágenes de VM"
 description: "Imágenes de arranque del SO — plantillas públicas e imágenes personalizadas del proyecto."
 publishedAt: 2026-05-20
-updatedAt: 2026-12-26
+updatedAt: 2027-01-02
 kind: reference
 ---
 
@@ -20,10 +20,10 @@ Cuando una VM arranca, recibe la clave SSH que indicaste en `sshs` (consulta [Cl
 
 Una imagen personalizada requiere dos llamadas:
 
-1. `POST /api/v1/image/` crea el registro de la imagen a partir de un `name` (de al menos 5 caracteres), un `disk_format` y un `container_format`, y devuelve su `id`. De forma opcional, fija `visibility` (por defecto, `private`: solo tu proyecto) y `subscription`, el plan de facturación (por defecto, `Hourly`).
-2. `POST /api/v1/image/file` sube el archivo, con los campos multipart `file` e `image_id`. O bien `POST /api/v1/image/import` con `{"id": "…", "url": "…"}` descarga la imagen desde una URL que empiece por `https://` y no lleve número de puerto.
+1. `POST /api/v1/image/` crea el registro de la imagen a partir de un `name` (de al menos 5 caracteres), un `disk_format` y un `container_format`, y devuelve su `id`. De forma opcional, define `visibility` (`private` de forma predeterminada: solo tu proyecto) y `subscription`, el plan de facturación (`Hourly` de forma predeterminada).
+2. `POST /api/v1/image/file` sube el archivo, con los campos multipart `file` e `image_id`. O bien `POST /api/v1/image/import` con `{"id": "…", "url": "…"}` descarga la imagen desde una URL que empiece con `https://` y no tenga número de puerto.
 
-Las extensiones de archivo admitidas son `.img`, `.qcow2`, `.vmdk`, `.vhd`, `.vhdx`, `.raw`, `.iso`, `.ami`, `.ari`, `.aki` y `.vdi`; cualquier otra extensión responde `400`.
+Las extensiones de archivo admitidas son `.img`, `.qcow2`, `.vmdk`, `.vhd`, `.vhdx`, `.raw`, `.iso`, `.ami`, `.ari`, `.aki` y `.vdi`; con cualquier otra extensión, la respuesta es `400`.
 
 Las imágenes personalizadas se facturan por GB, redondeando hacia arriba al GB entero, como un producto propio, con el plan de `subscription`; consulta [Datos de precios](/docs/api/pricing-data).
 
@@ -33,6 +33,6 @@ Las llamadas de imágenes funcionan en la región de tu sesión. No hay ninguna 
 
 ## Próximos pasos {#next-steps}
 
-- [Máquinas virtuales](/docs/api/vms) — provisiona una VM con una de estas imágenes.
+- [Máquinas virtuales](/docs/api/vms) — aprovisiona una VM con una de estas imágenes.
 - [Tamaños de VM](/docs/api/vm-sizes) — la configuración de cómputo en la que arranca la imagen.
 - [Backups](/docs/api/backups) — snapshots y backups de los volúmenes de una VM.

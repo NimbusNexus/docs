@@ -63,7 +63,7 @@
           "description": {
             "en": "Get an API key, set one header, and make a first call to any product.",
             "de": "API-Key erstellen, einen Header setzen und den ersten Aufruf an ein beliebiges Produkt senden.",
-            "es": "Obtén una clave de API, configura una cabecera y haz una primera llamada a cualquier producto.",
+            "es": "Obtén una clave de API, configura un encabezado y haz una primera llamada a cualquier producto.",
             "fr": "Obtenez une clé API, définissez un header et faites un premier appel à n’importe quel produit.",
             "pt": "Obtenha uma chave de API, defina um header e faça sua primeira chamada a qualquer produto.",
             "uk": "Отримайте API-ключ, додайте один заголовок і зробіть перший виклик API будь-якого продукту."
@@ -204,7 +204,7 @@
           "description": {
             "en": "What each API limits, the headers and errors a limit answers with, and how to back off.",
             "de": "Was jede API begrenzt, mit welchen Headern und Fehlern ein Limit antwortet, und die richtige Backoff-Strategie.",
-            "es": "Qué limita cada API, con qué cabeceras y errores responde un límite y cuál es la estrategia de backoff adecuada.",
+            "es": "Qué limita cada API, con qué encabezados y errores responde un límite y cómo aplicar backoff.",
             "fr": "Ce que limite chaque API, les headers et les erreurs renvoyés par une limite, et la bonne stratégie de backoff.",
             "pt": "O que cada API limita, os headers e erros com que um limite responde e a estratégia de backoff correta.",
             "uk": "Що обмежує кожен API, якими заголовками й помилками відповідає ліміт і яка стратегія backoff правильна."
@@ -225,7 +225,7 @@
           "description": {
             "en": "How each API pages its lists, with limit and offset or marker, and how to know you've reached the end.",
             "de": "Wie jede API ihre Listen paginiert, mit limit und offset oder marker, und woran Sie das Ende erkennen.",
-            "es": "Cómo pagina sus listas cada API, con limit y offset o marker, y cómo saber que has llegado al final.",
+            "es": "Cómo pagina sus listas cada API, con limit y offset o marker, y cómo saber que llegaste al final.",
             "fr": "Comment chaque API pagine ses listes, avec limit et offset ou marker, et comment savoir que vous êtes à la fin.",
             "pt": "Como cada API pagina suas listas, com limit e offset ou marker, e como saber que você chegou ao fim.",
             "uk": "Як кожен API розбиває списки на сторінки: limit з offset або marker, і як зрозуміти, що ви дійшли до кінця."
@@ -246,7 +246,7 @@
           "description": {
             "en": "Which routes take the Idempotency-Key header, and how to retry safely on the others.",
             "de": "Welche Routen den Header Idempotency-Key annehmen und wie Sie auf den übrigen gefahrlos wiederholen.",
-            "es": "Qué rutas aceptan la cabecera Idempotency-Key y cómo reintentar sin riesgo en las demás.",
+            "es": "Qué rutas aceptan el encabezado Idempotency-Key y cómo reintentar sin riesgo en las demás.",
             "fr": "Quelles routes acceptent le header Idempotency-Key, et comment réessayer sans risque sur les autres.",
             "pt": "Quais rotas aceitam o header Idempotency-Key e como repetir com segurança nas demais.",
             "uk": "Які маршрути приймають заголовок Idempotency-Key і як безпечно повторювати запити на решті."
@@ -400,7 +400,7 @@
           "description": {
             "en": "Provision a managed Postgres with HA, backups, and zero-downtime upgrades — three API calls.",
             "de": "Ein verwaltetes Postgres mit HA, Backups und Upgrades ohne Downtime bereitstellen — mit drei API-Aufrufen.",
-            "es": "Provisiona un Postgres gestionado con HA, backups y actualizaciones sin downtime — tres llamadas a la API.",
+            "es": "Aprovisiona un Postgres administrado con HA, backups y actualizaciones sin tiempo de inactividad — tres llamadas a la API.",
             "fr": "Provisionnez un Postgres managé avec HA, sauvegardes et mises à jour sans interruption — en trois appels d’API.",
             "pt": "Provisione um Postgres gerenciado com HA, backups e upgrades sem downtime — em três chamadas de API.",
             "uk": "Розгорніть керований Postgres із HA, бекапами й оновленнями без даунтайму — трьома викликами API."
@@ -442,7 +442,7 @@
           "description": {
             "en": "Live-migrate Postgres or MySQL from RDS with zero data loss and ~30s downtime.",
             "de": "Postgres oder MySQL live von RDS migrieren, ohne Datenverlust und mit ~30 s Downtime.",
-            "es": "Migra en vivo Postgres o MySQL desde RDS sin pérdida de datos y con ~30 s de downtime.",
+            "es": "Migra en vivo Postgres o MySQL desde RDS sin pérdida de datos y con ~30 s de tiempo de inactividad.",
             "fr": "Migrez Postgres ou MySQL à chaud depuis RDS, sans perte de données et avec ~30 s d’interruption.",
             "pt": "Migre Postgres ou MySQL do RDS ao vivo, sem perda de dados e com ~30 s de downtime.",
             "uk": "Перенесіть Postgres або MySQL з RDS наживо — без втрати даних і з даунтаймом ~30 с."
@@ -463,7 +463,7 @@
           "description": {
             "en": "Zero-downtime deploys by swinging a floating IP between two warm VMs.",
             "de": "Deployments ohne Downtime, indem Sie eine Floating-IP zwischen zwei betriebsbereiten VMs umhängen.",
-            "es": "Despliegues sin downtime moviendo una IP flotante entre dos VMs en caliente.",
+            "es": "Despliegues sin tiempo de inactividad moviendo una IP flotante entre dos VMs en caliente.",
             "fr": "Des déploiements sans interruption en basculant une IP flottante entre deux VM déjà démarrées.",
             "pt": "Deploys sem downtime movendo um IP flutuante entre duas VMs já aquecidas.",
             "uk": "Розгортання без даунтайму: перекидайте плаваючий IP між двома прогрітими VM."
@@ -484,7 +484,7 @@
           "description": {
             "en": "DNS-level failover across two regions with health-checked routing.",
             "de": "Failover auf DNS-Ebene über zwei Regionen, mit Routing anhand von Health-Checks.",
-            "es": "Failover a nivel de DNS entre dos regiones, con enrutamiento basado en comprobaciones de estado.",
+            "es": "Failover a nivel de DNS entre dos regiones, con enrutamiento basado en verificaciones de estado.",
             "fr": "Basculement au niveau DNS entre deux régions, avec un routage piloté par des contrôles de santé.",
             "pt": "Failover no nível do DNS entre duas regiões, com roteamento por verificação de integridade.",
             "uk": "Failover на рівні DNS між двома регіонами з маршрутизацією за перевірками стану."
@@ -497,7 +497,7 @@
           "title": {
             "en": "Monitor a VM fleet",
             "de": "VM-Flotte überwachen",
-            "es": "Monitoriza una flota de VMs",
+            "es": "Monitorea una flota de VMs",
             "fr": "Surveiller une flotte de VM",
             "pt": "Monitorar uma frota de VMs",
             "uk": "Моніторинг парку VM"
@@ -526,7 +526,7 @@
           "description": {
             "en": "Single VM, systemd-managed Docker, behind a floating IP.",
             "de": "Eine einzelne VM, Docker unter systemd, hinter einer Floating-IP.",
-            "es": "Una sola VM y Docker gestionado con systemd, detrás de una IP flotante.",
+            "es": "Una sola VM y Docker administrado con systemd, detrás de una IP flotante.",
             "fr": "Une seule VM, Docker géré par systemd, derrière une IP flottante.",
             "pt": "Uma única VM, Docker gerenciado pelo systemd, atrás de um IP flutuante.",
             "uk": "Одна VM, Docker під керуванням systemd, за плаваючим IP."
@@ -547,7 +547,7 @@
           "description": {
             "en": "Networks, subnets, routers, and security groups — canonical wiring for a multi-tier app.",
             "de": "Netzwerke, Subnetze, Router und Sicherheitsgruppen — der Standardaufbau für eine mehrschichtige App.",
-            "es": "Redes, subredes, routers y grupos de seguridad — la configuración de referencia para una aplicación multicapa.",
+            "es": "Redes, subredes, enrutadores y grupos de seguridad — la configuración de referencia para una aplicación multicapa.",
             "fr": "Réseaux, sous-réseaux, routeurs et groupes de sécurité — le câblage de référence d’une application multi-tiers.",
             "pt": "Redes, sub-redes, roteadores e grupos de segurança — a montagem de referência para uma aplicação multicamadas.",
             "uk": "Мережі, підмережі, маршрутизатори й групи безпеки — типова схема для багаторівневого застосунку."
@@ -604,7 +604,7 @@
           "description": {
             "en": "Provision, inspect, resize, and destroy VMs.",
             "de": "VMs bereitstellen, abfragen, in der Größe ändern und löschen.",
-            "es": "Provisiona, inspecciona, redimensiona y destruye VMs.",
+            "es": "Aprovisiona, inspecciona, redimensiona y destruye VMs.",
             "fr": "Provisionnez, inspectez, redimensionnez et détruisez des VM.",
             "pt": "Provisione, inspecione, redimensione e destrua VMs.",
             "uk": "Розгортайте, переглядайте, змінюйте розмір і видаляйте VM."
@@ -626,7 +626,7 @@
           "description": {
             "en": "Compute flavors — vCPUs, RAM and swap — and how a VM gets one.",
             "de": "Compute-Flavors — vCPUs, RAM und Swap — und wie eine VM einen bekommt.",
-            "es": "Flavors de cómputo — vCPUs, RAM y swap — y cómo obtiene uno una VM.",
+            "es": "Flavors de cómputo — vCPUs, RAM y swap — y cómo una VM obtiene uno.",
             "fr": "Les flavors de calcul — vCPU, RAM et swap — et comment une VM en obtient un.",
             "pt": "Flavors de computação — vCPUs, RAM e swap — e como uma VM recebe um.",
             "uk": "Обчислювальні flavor-и — vCPU, RAM і swap — і як VM отримує один із них."
@@ -728,7 +728,7 @@
           "description": {
             "en": "Persistent volumes for VMs — create, attach, detach, grow, and delete.",
             "de": "Persistente Volumes für VMs — erstellen, anhängen, trennen, vergrößern und löschen.",
-            "es": "Volúmenes persistentes para VMs — crea, conecta, desconecta, amplía y borra.",
+            "es": "Volúmenes persistentes para VMs — crea, conecta, desconecta, amplía y elimina.",
             "fr": "Volumes persistants pour les VM — créez, attachez, détachez, agrandissez et supprimez.",
             "pt": "Volumes persistentes para VMs — crie, anexe, desanexe, aumente e exclua.",
             "uk": "Постійні томи для VM: створення, підʼєднання, відʼєднання, збільшення й видалення."
@@ -772,7 +772,7 @@
           "description": {
             "en": "Archive-tier storage with the cheapest per-GB rate and separately-metered retrieval.",
             "de": "Speicher im Archiv-Tier mit dem günstigsten Preis pro GB und separat abgerechnetem Abruf.",
-            "es": "Almacenamiento del tier de archivado, con la tarifa por GB más baja y la recuperación medida aparte.",
+            "es": "Almacenamiento del nivel de archivado, con la tarifa por GB más baja y la recuperación medida aparte.",
             "fr": "Le tier d’archivage : le tarif par GB le plus bas, et une récupération facturée séparément.",
             "pt": "Armazenamento no tier de arquivo, com a menor tarifa por GB e recuperação medida à parte.",
             "uk": "Архівне сховище з найнижчим тарифом за GB і окремою тарифікацією отримання даних."
@@ -794,7 +794,7 @@
           "description": {
             "en": "Point-in-time copies of VMs, block volumes, and managed databases.",
             "de": "Point-in-Time-Kopien von VMs, Block-Volumes und verwalteten Datenbanken.",
-            "es": "Copias en un momento dado de VMs, volúmenes de bloques y bases de datos gestionadas.",
+            "es": "Copias en un momento dado de VMs, volúmenes de bloques y bases de datos administradas.",
             "fr": "Copies à un instant T de VM, de volumes block et de bases de données managées.",
             "pt": "Cópias pontuais de VMs, volumes de blocos e bancos de dados gerenciados.",
             "uk": "Копії VM, блокових томів і керованих баз даних на певний момент часу."
@@ -816,7 +816,7 @@
           "description": {
             "en": "Snapshots and backups of block volumes, on demand or on a schedule, restored in place.",
             "de": "Snapshots und Backups von Block-Volumes, on demand oder nach Zeitplan, an Ort und Stelle wiederhergestellt.",
-            "es": "Snapshots y backups de volúmenes de bloques, bajo demanda o programados, restaurados en su sitio.",
+            "es": "Snapshots y backups de volúmenes de bloques, bajo demanda o programados, restaurados en su lugar.",
             "fr": "Snapshots et sauvegardes de volumes block, à la demande ou planifiés, restaurés sur place.",
             "pt": "Snapshots e backups de volumes de blocos, sob demanda ou agendados, restaurados no lugar.",
             "uk": "Снапшоти й бекапи блокових томів — на вимогу або за розкладом, із відновленням на місці."
@@ -866,7 +866,7 @@
           "title": {
             "en": "Managed databases",
             "de": "Verwaltete Datenbanken",
-            "es": "Bases de datos gestionadas",
+            "es": "Bases de datos administradas",
             "fr": "Bases de données managées",
             "pt": "Bancos de dados gerenciados",
             "uk": "Керовані бази даних"
@@ -874,7 +874,7 @@
           "description": {
             "en": "Managed Postgres, MySQL, MongoDB, Redis, Kafka, and OpenSearch — provision, snapshot, restore.",
             "de": "Verwaltetes Postgres, MySQL, MongoDB, Redis, Kafka und OpenSearch — bereitstellen, Snapshots erstellen, wiederherstellen.",
-            "es": "Postgres, MySQL, MongoDB, Redis, Kafka y OpenSearch gestionados — provisiona, haz snapshots y restaura.",
+            "es": "Postgres, MySQL, MongoDB, Redis, Kafka y OpenSearch administrados — aprovisiona, haz snapshots y restaura.",
             "fr": "Postgres, MySQL, MongoDB, Redis, Kafka et OpenSearch managés — provisionnez, prenez des snapshots, restaurez.",
             "pt": "Postgres, MySQL, MongoDB, Redis, Kafka e OpenSearch gerenciados — provisione, faça snapshots, restaure.",
             "uk": "Керовані Postgres, MySQL, MongoDB, Redis, Kafka та OpenSearch: розгортання, снапшоти, відновлення."
@@ -976,7 +976,7 @@
           "description": {
             "en": "IP-address blocks carved out of a network. Each subnet has its own CIDR, gateway, and DHCP policy.",
             "de": "IP-Adressblöcke, die aus einem Netzwerk abgeteilt werden. Jedes Subnetz hat einen eigenen CIDR-Block, ein eigenes Gateway und eine eigene DHCP-Richtlinie.",
-            "es": "Bloques de direcciones IP obtenidos de una red. Cada subred tiene su propio CIDR, gateway y política de DHCP.",
+            "es": "Bloques de direcciones IP obtenidos de una red. Cada subred tiene su propio CIDR, su propia puerta de enlace y su propia política de DHCP.",
             "fr": "Blocs d’adresses IP découpés dans un réseau. Chaque sous-réseau a son propre CIDR, sa passerelle et sa politique DHCP.",
             "pt": "Blocos de endereços IP recortados de uma rede. Cada sub-rede tem seu próprio CIDR, gateway e política de DHCP.",
             "uk": "Блоки IP-адрес, виділені з мережі. Кожна підмережа має власні CIDR, шлюз і політику DHCP."
@@ -1012,7 +1012,7 @@
           "title": {
             "en": "Routers",
             "de": "Router",
-            "es": "Routers",
+            "es": "Enrutadores",
             "fr": "Routeurs",
             "pt": "Roteadores",
             "uk": "Маршрутизатори"
@@ -1020,7 +1020,7 @@
           "description": {
             "en": "Connect tenant subnets to the project's external gateway.",
             "de": "Tenant-Subnetze mit dem externen Gateway des Projekts verbinden.",
-            "es": "Conecta las subredes de tenant al gateway externo del proyecto.",
+            "es": "Conecta las subredes de tenant a la puerta de enlace externa del proyecto.",
             "fr": "Reliez les sous-réseaux tenant à la passerelle externe du projet.",
             "pt": "Conecte as sub-redes de tenant ao gateway externo do projeto.",
             "uk": "Підʼєднуйте підмережі тенанта до зовнішнього шлюзу проєкту."
@@ -1042,7 +1042,7 @@
           "description": {
             "en": "Managed L4 / L7 traffic distribution across a pool of backend VMs.",
             "de": "Verwaltete Traffic-Verteilung (L4 / L7) über einen Pool von Backend-VMs.",
-            "es": "Distribución gestionada de tráfico L4 / L7 entre un pool de VMs de backend.",
+            "es": "Distribución administrada de tráfico L4 / L7 entre un pool de VMs de backend.",
             "fr": "Répartition managée du trafic L4 / L7 sur un pool de VM backend.",
             "pt": "Distribuição gerenciada de tráfego L4 / L7 entre um pool de VMs de backend.",
             "uk": "Керований розподіл трафіку L4 / L7 між бекенд-VM у пулі."
@@ -1108,7 +1108,7 @@
           "description": {
             "en": "Share a network, QoS policy, security group, subnet pool, address scope or address group with another project you hold a role on.",
             "de": "Ein Netzwerk, eine QoS-Richtlinie, eine Sicherheitsgruppe, einen Subnetz-Pool, einen Adressbereich oder eine Adressgruppe für ein anderes Projekt freigeben, in dem Sie eine Rolle haben.",
-            "es": "Comparte una red, una política de QoS, un grupo de seguridad, un pool de subredes, un ámbito de direcciones o un grupo de direcciones con otro proyecto en el que tengas un rol.",
+            "es": "Comparte una red, una política de QoS, un grupo de seguridad, un pool de subredes, un alcance de direcciones o un grupo de direcciones con otro proyecto en el que tengas un rol.",
             "fr": "Partagez un réseau, une politique QoS, un groupe de sécurité, un pool de sous-réseaux, une portée d’adresses ou un groupe d’adresses avec un autre projet sur lequel vous détenez un rôle.",
             "pt": "Compartilhe uma rede, uma política de QoS, um grupo de segurança, um pool de sub-redes, um escopo de endereços ou um grupo de endereços com outro projeto em que você tem uma função.",
             "uk": "Надайте спільний доступ до мережі, політики QoS, групи безпеки, пулу підмереж, області адрес або групи адрес іншому проєкту, у якому маєте роль."
@@ -1130,7 +1130,7 @@
           "description": {
             "en": "Bandwidth limits, DSCP marking and minimum-bandwidth rules for ports, networks, router gateways and load balancer VIPs.",
             "de": "Bandbreitenlimits, DSCP-Markierung und Mindestbandbreiten-Regeln für Ports, Netzwerke, Router-Gateways und Load-Balancer-VIPs.",
-            "es": "Límites de ancho de banda, marcado DSCP y reglas de ancho de banda mínimo para puertos, redes, gateways de routers y VIPs de balanceadores de carga.",
+            "es": "Límites de ancho de banda, marcado DSCP y reglas de ancho de banda mínimo para puertos, redes, puertas de enlace de enrutadores y VIPs de balanceadores de carga.",
             "fr": "Limites de bande passante, marquage DSCP et règles de bande passante minimale pour les ports, les réseaux, les passerelles de routeurs et les VIP de load balancers.",
             "pt": "Limites de banda, marcação DSCP e regras de banda mínima para portas, redes, gateways de roteadores e VIPs de balanceadores de carga.",
             "uk": "Обмеження смуги пропускання, маркування DSCP і правила мінімальної смуги для портів, мереж, шлюзів маршрутизаторів і VIP балансувальників навантаження."
@@ -1246,7 +1246,7 @@
           "description": {
             "en": "Identity records in a workspace — assign roles, generate API keys.",
             "de": "Identitätsdatensätze in einem Workspace — Rollen zuweisen, API-Keys generieren.",
-            "es": "Registros de identidad dentro de un workspace — asigna roles y genera claves de API.",
+            "es": "Registros de identidad dentro de un espacio de trabajo — asigna roles y genera claves de API.",
             "fr": "Les identités d’un espace de travail — attribuez des rôles, générez des clés API.",
             "pt": "Registros de identidade dentro de um workspace — atribua funções, gere chaves de API.",
             "uk": "Записи ідентичності в робочому просторі: призначайте ролі, генеруйте API-ключі."
@@ -1268,7 +1268,7 @@
           "description": {
             "en": "The unit of isolation for resources and access control, inside a workspace.",
             "de": "Die Isolationseinheit für Ressourcen und Zugriffskontrolle, innerhalb eines Workspaces.",
-            "es": "La unidad de aislamiento para recursos y control de acceso, dentro de un workspace.",
+            "es": "La unidad de aislamiento para recursos y control de acceso, dentro de un espacio de trabajo.",
             "fr": "L’unité d’isolation des ressources et du contrôle d’accès, au sein d’un espace de travail.",
             "pt": "A unidade de isolamento para recursos e controle de acesso, dentro de um workspace.",
             "uk": "Одиниця ізоляції для ресурсів і керування доступом у межах робочого простору."
@@ -1304,7 +1304,7 @@
           "title": {
             "en": "Workspaces",
             "de": "Workspaces",
-            "es": "Workspaces",
+            "es": "Espacios de trabajo",
             "fr": "Espaces de travail",
             "pt": "Workspaces",
             "uk": "Робочі простори"
@@ -1312,7 +1312,7 @@
           "description": {
             "en": "The isolation tier above projects. A workspace contains projects; projects contain resources.",
             "de": "Die Isolationsebene über Projekten. Ein Workspace enthält Projekte, Projekte enthalten Ressourcen.",
-            "es": "El nivel de aislamiento por encima de los proyectos. Un workspace contiene proyectos; los proyectos contienen recursos.",
+            "es": "El nivel de aislamiento por encima de los proyectos. Un espacio de trabajo contiene proyectos; los proyectos contienen recursos.",
             "fr": "Le niveau d’isolation au-dessus des projets. Un espace de travail contient des projets ; les projets contiennent des ressources.",
             "pt": "O nível de isolamento acima dos projetos. Um workspace contém projetos; os projetos contêm recursos.",
             "uk": "Рівень ізоляції над проєктами: робочий простір містить проєкти, а проєкти — ресурси."
@@ -1428,7 +1428,7 @@
           "description": {
             "en": "Sign-in and session calls — sign up, log in and out, reset or change a password, and switch project, workspace or region.",
             "de": "Anmeldung und Sitzung — registrieren, an- und abmelden, ein Passwort zurücksetzen oder ändern und Projekt, Workspace oder Region wechseln.",
-            "es": "Inicio de sesión y sesión — regístrate, inicia y cierra sesión, restablece o cambia una contraseña y cambia de proyecto, workspace o región.",
+            "es": "Llamadas de autenticación y de sesión — regístrate, inicia y cierra sesión, restablece o cambia una contraseña y cambia de proyecto, espacio de trabajo o región.",
             "fr": "Connexion et session — inscrivez-vous, connectez-vous et déconnectez-vous, réinitialisez ou changez un mot de passe, et changez de projet, d’espace de travail ou de région.",
             "pt": "Login e sessão — cadastre-se, entre e saia, redefina ou troque uma senha e mude de projeto, workspace ou região.",
             "uk": "Вхід і сесія: реєстрація, вхід і вихід, скидання чи зміна пароля, перемикання проєкту, робочого простору або регіону."
@@ -1442,7 +1442,7 @@
           "title": {
             "en": "Two-factor authentication",
             "de": "Zwei-Faktor-Authentifizierung",
-            "es": "Autenticación de dos factores",
+            "es": "Verificación en dos pasos",
             "fr": "Authentification à deux facteurs",
             "pt": "Autenticação de dois fatores",
             "uk": "Двофакторна автентифікація"
@@ -1472,7 +1472,7 @@
           "description": {
             "en": "Your in-app notifications — list them, mark them read, delete them, and receive them live over a WebSocket.",
             "de": "Ihre In-App-Benachrichtigungen — auflisten, als gelesen markieren, löschen und live über einen WebSocket empfangen.",
-            "es": "Tus notificaciones en la app — lístalas, márcalas como leídas, bórralas y recíbelas en directo por un WebSocket.",
+            "es": "Tus notificaciones en la app — lístalas, márcalas como leídas, elimínalas y recíbelas en vivo por un WebSocket.",
             "fr": "Vos notifications dans l’application — listez-les, marquez-les comme lues, supprimez-les et recevez-les en direct par un WebSocket.",
             "pt": "Suas notificações no app — liste, marque como lidas, exclua e receba ao vivo por um WebSocket.",
             "uk": "Ваші сповіщення в застосунку: перелік, позначення прочитаними, видалення й отримання наживо через WebSocket."
@@ -1494,7 +1494,7 @@
           "description": {
             "en": "Add a phone number to your user and verify it with a code sent by SMS.",
             "de": "Eine Telefonnummer zu Ihrem Benutzer hinzufügen und mit einem per SMS gesendeten Code bestätigen.",
-            "es": "Añade un número de teléfono a tu usuario y verifícalo con un código enviado por SMS.",
+            "es": "Agrega un número de teléfono a tu usuario y verifícalo con un código enviado por SMS.",
             "fr": "Ajoutez un numéro de téléphone à votre utilisateur et vérifiez-le avec un code envoyé par SMS.",
             "pt": "Adicione um número de telefone ao seu usuário e verifique-o com um código enviado por SMS.",
             "uk": "Додайте номер телефону до свого користувача й підтвердьте його кодом із SMS."
@@ -1552,7 +1552,7 @@
           "description": {
             "en": "Plan tier, billing cycle, upgrade and downgrade endpoints.",
             "de": "Tarif, Abrechnungszeitraum sowie Endpoints für Upgrade und Downgrade.",
-            "es": "Plan, ciclo de facturación y endpoints para subir o bajar de plan.",
+            "es": "Nivel de plan, ciclo de facturación y endpoints para cambiar a un plan superior o inferior.",
             "fr": "Niveau de plan, cycle de facturation et endpoints pour passer à un plan supérieur ou inférieur.",
             "pt": "Nível do plano, ciclo de faturamento e endpoints de upgrade e downgrade.",
             "uk": "Рівень плану, розрахунковий період, ендпоінти переходу на вищий і нижчий план."
@@ -1574,7 +1574,7 @@
           "description": {
             "en": "Your workspace's balances, unsettled charges, promotional credit and billing details.",
             "de": "Salden, offene Kosten, Aktionsguthaben und Rechnungsdaten Ihres Workspaces.",
-            "es": "Saldos, cargos pendientes, crédito promocional y datos de facturación de tu workspace.",
+            "es": "Saldos, cargos pendientes, crédito promocional y datos de facturación de tu espacio de trabajo.",
             "fr": "Soldes, frais non réglés, crédit promotionnel et coordonnées de facturation de votre espace de travail.",
             "pt": "Saldos, cobranças pendentes, crédito promocional e dados de faturamento do seu workspace.",
             "uk": "Баланси, неоплачені нарахування, промокредит і платіжні дані вашого робочого простору."
@@ -1596,7 +1596,7 @@
           "description": {
             "en": "Saved cards, and the default card for top-ups.",
             "de": "Gespeicherte Karten und die Standardkarte für Aufladungen.",
-            "es": "Tarjetas guardadas y la tarjeta por defecto para las recargas.",
+            "es": "Tarjetas guardadas y la tarjeta predeterminada para las recargas.",
             "fr": "Cartes enregistrées et carte par défaut pour les recharges.",
             "pt": "Cartões salvos e o cartão padrão para recargas.",
             "uk": "Збережені картки й картка за замовчуванням для поповнень."
@@ -1751,7 +1751,7 @@
           "description": {
             "en": "The managed webhook platform — publish once, and we sign, retry, and replay every delivery to your subscribers.",
             "de": "Die Managed-Webhook-Plattform — Sie veröffentlichen einmal, wir signieren jede Zustellung an Ihre Abonnenten, wiederholen sie und spielen sie erneut ab.",
-            "es": "La plataforma de webhooks gestionada — publica una vez y nosotros firmamos, reintentamos y reenviamos cada entrega a tus suscriptores.",
+            "es": "La plataforma de webhooks administrada — publica una vez y nosotros firmamos, reintentamos y reenviamos cada entrega a tus suscriptores.",
             "fr": "La plateforme de webhooks managée — publiez une fois, nous signons, réessayons et rejouons chaque livraison vers vos abonnés.",
             "pt": "A plataforma de webhooks gerenciada — publique uma vez e nós assinamos, repetimos e reenviamos cada entrega aos seus assinantes.",
             "uk": "Керована платформа вебхуків: опублікуйте подію один раз, а ми підпишемо, повторимо й переграємо кожну доставку вашим підписникам."
@@ -1835,7 +1835,7 @@
           "description": {
             "en": "Filter, reshape or add credentials to each delivery before it is signed and sent: a pipeline of steps on every plan, or a script on paid plans.",
             "de": "Jede Zustellung filtern, umformen oder mit Credentials versehen, bevor sie signiert und gesendet wird: mit einer Pipeline aus Schritten in jedem Tarif oder einem Skript in bezahlten Tarifen.",
-            "es": "Filtra, adapta o añade credenciales a cada entrega antes de que se firme y se envíe: con una pipeline de pasos en todos los planes o con un script en los de pago.",
+            "es": "Filtra, adapta o agrega credenciales a cada entrega antes de que se firme y se envíe: con un pipeline de pasos en todos los planes o con un script en los de pago.",
             "fr": "Filtrez ou remodelez chaque livraison, ou ajoutez-y des justificatifs d’identité, avant sa signature et son envoi : un pipeline d’étapes sur tous les plans, ou un script sur les plans payants.",
             "pt": "Filtre, remodele ou adicione credenciais a cada entrega antes que ela seja assinada e enviada: com um pipeline de etapas em todos os planos ou com um script nos planos pagos.",
             "uk": "Фільтруйте чи перетворюйте кожну доставку або додавайте до неї облікові дані, перш ніж її буде підписано й надіслано: конвеєр кроків на кожному плані або скрипт на платних планах."
@@ -1919,7 +1919,7 @@
           "description": {
             "en": "The raw requests that reached a source — headers, body and what we answered.",
             "de": "Die Requests, wie sie bei einer Quelle ankamen — Header, Body und unsere Antwort.",
-            "es": "Las peticiones en bruto que llegaron a una fuente — cabeceras, cuerpo y lo que respondimos.",
+            "es": "Las peticiones en bruto que llegaron a una fuente — encabezados, cuerpo y lo que respondimos.",
             "fr": "Les requêtes brutes reçues par une source — headers, corps et ce que nous avons répondu.",
             "pt": "As requisições brutas que chegaram a uma fonte — headers, corpo e o que respondemos.",
             "uk": "Сирі запити, що надійшли до джерела: заголовки, тіло й те, що ми відповіли."
@@ -1940,7 +1940,7 @@
           "description": {
             "en": "The signing contract for delivered webhooks — headers, the HMAC construction, and the three rules for checking it.",
             "de": "Die Signaturspezifikation für zugestellte Webhooks — Header, HMAC-Konstruktion und die drei Regeln für die Prüfung.",
-            "es": "El contrato de firma de los webhooks entregados — cabeceras, cómo se construye el HMAC y las tres reglas para comprobarlo.",
+            "es": "El contrato de firma de los webhooks entregados — encabezados, cómo se construye el HMAC y las tres reglas para verificarlo.",
             "fr": "Le contrat de signature des webhooks livrés — headers, construction HMAC et les trois règles pour la vérifier.",
             "pt": "O contrato de assinatura dos webhooks entregues — headers, a construção do HMAC e as três regras para verificá-la.",
             "uk": "Контракт підпису доставлених вебхуків: заголовки, побудова HMAC і три правила перевірки."
@@ -1961,7 +1961,7 @@
           "description": {
             "en": "Typed clients for Python, TypeScript, and Go — verify, publish, buffer, and manage from code.",
             "de": "Typisierte Clients für Python, TypeScript und Go — aus Ihrem Code prüfen, veröffentlichen, puffern und verwalten.",
-            "es": "Clientes tipados para Python, TypeScript y Go — verifica, publica, guarda en buffer y gestiona desde tu código.",
+            "es": "Clientes tipados para Python, TypeScript y Go — verifica, publica, guarda en buffer y administra desde tu código.",
             "fr": "Clients typés pour Python, TypeScript et Go — vérifiez, publiez, mettez en tampon et gérez depuis votre code.",
             "pt": "Clientes tipados para Python, TypeScript e Go — verifique, publique, armazene em buffer e gerencie pelo código.",
             "uk": "Типізовані клієнти для Python, TypeScript і Go: перевіряйте, публікуйте, буферизуйте й керуйте з коду."
@@ -2017,7 +2017,7 @@
           "description": {
             "en": "Disposable email addresses for testing — create one, point the system under test at it, and read what arrives in the dashboard or over the API.",
             "de": "Wegwerf-E-Mail-Adressen für Tests — eine Adresse anlegen, das zu testende System darauf richten und im Dashboard oder über die API lesen, was ankommt.",
-            "es": "Direcciones de email desechables para tests — crea una, apunta a ella el sistema bajo prueba y lee lo que llega en la consola o por la API.",
+            "es": "Direcciones de email desechables para pruebas — crea una, apunta a ella el sistema bajo prueba y lee lo que llega en la consola o por la API.",
             "fr": "Des adresses e-mail jetables pour vos tests — créez-en une, pointez-y le système testé et lisez ce qui arrive dans la console ou via l’API.",
             "pt": "Endereços de e-mail descartáveis para testes — crie um, aponte o sistema sob teste para ele e leia o que chega no painel ou pela API.",
             "uk": "Одноразові поштові адреси для тестування: створіть адресу, націльте на неї систему, яку тестуєте, і читайте отримане в консолі або через API."
@@ -2038,7 +2038,7 @@
           "description": {
             "en": "Create a disposable email address, send it a message, and read the message back — in the dashboard or with curl.",
             "de": "Eine Wegwerf-E-Mail-Adresse anlegen, ihr eine Nachricht senden und die Nachricht zurücklesen — im Dashboard oder mit curl.",
-            "es": "Crea una dirección de email desechable, envíale un mensaje y léelo de vuelta — en la consola o con curl.",
+            "es": "Crea una dirección de email desechable, envíale un mensaje y léelo — en la consola o con curl.",
             "fr": "Créez une adresse e-mail jetable, envoyez-lui un message et relisez-le — dans la console ou avec curl.",
             "pt": "Crie um endereço de e-mail descartável, envie uma mensagem para ele e leia a mensagem de volta — no painel ou com curl.",
             "uk": "Створіть одноразову поштову адресу, надішліть на неї лист і прочитайте його — у консолі або через curl."
@@ -2059,7 +2059,7 @@
           "description": {
             "en": "Why a disposable address refuses mail whose subject lacks its phrase, and how expiry, retention and deletion differ.",
             "de": "Warum eine Wegwerf-Adresse Mail ohne ihre Phrase im Betreff ablehnt und wie sich Ablauf, Aufbewahrung und Löschung unterscheiden.",
-            "es": "Por qué una dirección desechable rechaza el correo cuyo asunto no lleva su frase, y en qué se diferencian la caducidad, la retención y el borrado.",
+            "es": "Por qué una dirección desechable rechaza el correo cuyo asunto no lleva su frase, y en qué se diferencian la expiración, la retención y la eliminación.",
             "fr": "Pourquoi une adresse jetable refuse le courrier dont l’objet ne contient pas sa phrase, et ce qui distingue expiration, rétention et suppression.",
             "pt": "Por que um endereço descartável recusa e-mails sem a frase no assunto e como expiração, retenção e exclusão se diferenciam.",
             "uk": "Чому одноразова адреса відхиляє листи без її фрази в темі та чим відрізняються закінчення строку дії, зберігання й видалення."
@@ -2080,7 +2080,7 @@
           "description": {
             "de": "Wie Ihr Server prüft und verarbeitet, was Inboxes an ihn weiterleitet — die Signatur und ihre Prüfung, die Header, Wiederholungen, erneute Versuche und welche Antworten als zugestellt gelten.",
             "en": "How your server checks and handles what Inboxes forwards to it — the signature and how to verify it, the headers, repeats, retries, and which answers count as delivered.",
-            "es": "Cómo comprueba y trata tu servidor lo que Inboxes le reenvía: la firma y cómo verificarla, las cabeceras, las repeticiones, los reintentos y qué respuestas cuentan como entregadas.",
+            "es": "Cómo revisa y procesa tu servidor lo que Inboxes le reenvía: la firma y cómo verificarla, los encabezados, las repeticiones, los reintentos y qué respuestas cuentan como entregadas.",
             "fr": "Comment votre serveur vérifie et traite ce qu’Inboxes lui transfère : la signature et sa vérification, les en-têtes, les doublons, les nouvelles tentatives et les réponses qui comptent comme livrées.",
             "pt": "Como o seu servidor verifica e trata o que o Inboxes encaminha para ele: a assinatura e como verificá-la, os cabeçalhos, as repetições, as novas tentativas e quais respostas contam como entregues.",
             "uk": "Як ваш сервер перевіряє й обробляє те, що Inboxes пересилає на нього: підпис і його перевірка, заголовки, повтори, повторні спроби та які відповіді вважаються доставленими."
@@ -2213,7 +2213,7 @@
           "description": {
             "en": "Declarative pipelines that filter, trim and reshape a request. Build, version and test them in one place, then run them over the API or by reference from the product that sends.",
             "de": "Deklarative Pipelines, die einen Request filtern, kürzen und umformen. Bauen, versionieren und testen Sie sie an einem Ort, und führen Sie sie dann über die API aus oder per Verweis in dem Produkt, das sendet.",
-            "es": "Pipelines declarativas que filtran, recortan y adaptan una petición. Constrúyelas, versiónalas y pruébalas en un solo lugar, y después ejecútalas por la API o por referencia desde el producto que envía.",
+            "es": "Pipelines declarativos que filtran, recortan y adaptan una petición. Constrúyelos, versiónalos y pruébalos en un solo lugar, y después ejecútalos a través de la API o por referencia desde el producto que envía.",
             "fr": "Des pipelines déclaratifs qui filtrent, allègent et remodèlent une requête. Construisez-les, versionnez-les et testez-les en un seul endroit, puis exécutez-les via l’API ou par référence depuis le produit qui envoie.",
             "pt": "Pipelines declarativos que filtram, enxugam e remodelam uma requisição. Monte, versione e teste esses pipelines em um só lugar e depois execute-os pela API ou por referência, a partir do produto que envia.",
             "uk": "Декларативні конвеєри, що фільтрують, скорочують і перетворюють запит. Створюйте, версіонуйте й тестуйте їх в одному місці, а потім запускайте через API або за посиланням із продукту, який надсилає запити."
@@ -2234,7 +2234,7 @@
           "description": {
             "en": "Test a pipeline on a request, save it, run it, see a request dropped, and save a new version, over the API.",
             "de": "Eine Pipeline mit einem Request testen, speichern und ausführen, einen verworfenen Request sehen und eine neue Version speichern, alles über die API.",
-            "es": "Prueba una pipeline con una petición, guárdala, ejecútala, mira cómo se descarta una petición y guarda una versión nueva, por la API.",
+            "es": "Prueba un pipeline con una petición, guárdalo, ejecútalo, mira cómo se descarta una petición y guarda una versión nueva, a través de la API.",
             "fr": "Testez un pipeline sur une requête, enregistrez-le, exécutez-le, voyez une requête abandonnée et enregistrez une nouvelle version, via l’API.",
             "pt": "Teste um pipeline em uma requisição, salve-o, execute-o, veja uma requisição ser descartada e salve uma nova versão, tudo pela API.",
             "uk": "Протестуйте конвеєр на запиті, збережіть його, запустіть, подивіться, як запит відкидається, і збережіть нову версію — через API."
@@ -2255,7 +2255,7 @@
           "description": {
             "en": "The steps of a pipeline, its paths, values and filters, the templates to start from, and the caps on a run.",
             "de": "Die Schritte einer Pipeline, ihre Pfade, Werte und Filter, die Vorlagen als Ausgangspunkt und die Obergrenzen einer Ausführung.",
-            "es": "Los pasos de una pipeline, sus rutas, valores y filtros, las plantillas de las que partir y los límites de una ejecución.",
+            "es": "Los pasos de un pipeline, sus rutas, valores y filtros, las plantillas para empezar y los límites de una ejecución.",
             "fr": "Les étapes d’un pipeline, ses chemins, ses valeurs et ses filtres, les modèles pour démarrer et les plafonds d’une exécution.",
             "pt": "As etapas de um pipeline, os caminhos, valores e filtros dele, os templates para começar e os limites de uma execução.",
             "uk": "Кроки конвеєра, його шляхи, значення й фільтри, шаблони, з яких можна почати, і межі для запуску."
@@ -2356,7 +2356,7 @@
           "description": {
             "en": "Every QR Codes operation: tracked codes, routing rules, scan analytics, domains and scan webhooks.",
             "de": "Jede Operation von QR-Codes — trackbare Codes, Routing-Regeln, Scan-Analytics, Domains und Scan-Webhooks.",
-            "es": "Todas las operaciones de códigos QR: códigos rastreables, reglas de enrutado, analíticas de escaneo, dominios y webhooks de escaneo.",
+            "es": "Todas las operaciones de códigos QR: códigos rastreables, reglas de enrutamiento, analítica de escaneos, dominios y webhooks de escaneo.",
             "fr": "Toutes les opérations de QR Codes : QR codes traçables, règles de routage, statistiques de scan, domaines et webhooks de scan.",
             "pt": "Todas as operações de Códigos QR: códigos rastreáveis, regras de roteamento, análise de leituras, domínios e webhooks de leitura.",
             "uk": "Усі операції QR-кодів: трекінгові коди, правила маршрутизації, аналітика сканувань, домени й вебхуки сканувань."

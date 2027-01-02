@@ -2,13 +2,13 @@
 title: "Convenciones"
 description: "Los patrones que siguen las APIs — ids de recursos, paginación, errores, idempotencia y operaciones de larga duración."
 publishedAt: 2026-05-19
-updatedAt: 2026-11-11
+updatedAt: 2027-01-02
 kind: concept
 ---
 
 # Convenciones
 
-NimbusNexus tiene dos tipos de API, y no comparten todas las convenciones. La **API de infraestructura** en `{{API_HOST}}` (VMs, redes, almacenamiento, DNS y tu cuenta) tiene sus rutas bajo `/api/v1/` y recibe una clave de API en la cabecera `X-API-Key` ([Autenticación](/docs/authentication)). Las **APIs de las apps** (Webhooks, Inboxes, Request Bins y las demás) tienen cada una su propia URL base, con rutas bajo `/v1/`, y reciben una clave como token bearer ([Configura la API REST](/docs/setup/rest)). Esta página indica en qué se diferencian las dos.
+NimbusNexus tiene dos tipos de API, y no comparten todas las convenciones. La **API de infraestructura** en `{{API_HOST}}` (VMs, redes, almacenamiento, DNS y tu cuenta) tiene sus rutas bajo `/api/v1/` y recibe una clave de API en el encabezado `X-API-Key` ([Autenticación](/docs/authentication)). Las **APIs de las apps** (Webhooks, Inboxes, Request Bins y las demás) tienen cada una su propia URL base, con rutas bajo `/v1/`, y reciben una clave como token bearer ([Configura la API REST](/docs/setup/rest)). Esta página indica en qué se diferencian las dos.
 
 ## Ids de recursos {#resource-ids}
 
@@ -20,7 +20,7 @@ Los ids son estables durante toda la vida del recurso — nunca se reutilizan ni
 
 En Webhooks, Inboxes, Request Bins y Transforms, la mayoría de los endpoints de listado aceptan dos parámetros de query ([Paginación](/docs/pagination#shape) enumera los que funcionan de otra forma):
 
-- `limit` — tamaño de página. Por defecto 50, máximo 200. Por encima de 200, la petición no supera la validación: `422` `validation_error` ([Errores](/docs/errors#codes-validation)).
+- `limit` — tamaño de página. Valor predeterminado 50, máximo 200. Por encima de 200, la petición no pasa la validación: `422` `validation_error` ([Errores](/docs/errors#codes-validation)).
 - `offset` — cuántos elementos saltar. El cuerpo de la respuesta devuelve el valor siguiente como `next_offset`; pásalo de vuelta como `offset` para avanzar.
 
 El patrón en código:
@@ -39,7 +39,7 @@ Cuando `next_offset` es null, estás en la última página.
 
 En la API de infraestructura, la mayoría de los endpoints de listado, como `GET /api/v1/instance/`, responden con la lista completa y no reciben parámetros de paginación. Los que paginan lo hacen de una de estas dos formas:
 
-- `limit` y `marker` (el último id o nombre que has visto): imágenes de VM, zonas DNS y conjuntos de registros, contenedores y objetos del almacenamiento de objetos.
+- `limit` y `marker` (el último id o nombre que viste): imágenes de VM, zonas DNS y conjuntos de registros, contenedores y objetos del almacenamiento de objetos.
 - `limit` y `offset`: backups de volúmenes, programaciones de backups, conexiones de almacenamiento externo, notificaciones.
 
 ```bash
@@ -63,7 +63,7 @@ Los dos tipos de API responden con errores de forma distinta. En la API de infra
 }
 ```
 
-Un fallo de validación (`422`) lleva `errors` en su lugar, con los campos que fallan:
+Una falla de validación (`422`) lleva `errors` en su lugar, con los campos que fallan:
 
 ```json
 {
@@ -74,7 +74,7 @@ Un fallo de validación (`422`) lleva `errors` en su lugar, con los campos que f
 }
 ```
 
-Aquí no hay códigos de error: decide según el estado y no parsees `message`. Todas las respuestas llevan una cabecera `X-Request-ID`; inclúyela cuando contactes con el soporte.
+Aquí no hay códigos de error: decide según el estado y no parsees `message`. Todas las respuestas llevan un encabezado `X-Request-ID`; inclúyelo cuando contactes a soporte.
 
 Todas las respuestas de error de Webhooks, Inboxes, Request Bins y Transforms usan este formato JSON:
 
@@ -100,10 +100,10 @@ Todas las respuestas de error de Webhooks, Inboxes, Request Bins y Transforms us
 - `code` — cadena estable y legible por máquinas. Decide según este campo, no según el código de estado, cuando un mismo estado tiene varios significados (p. ej. `402` puede ser `quota_exceeded`, `not_entitled` o `workspace_frozen`).
 - `message` — texto en inglés, legible por humanos, para los logs. No se traduce; si muestras un error a los usuarios finales, asocia cada `code` a tu propio texto.
 - `details` — presente en algunos códigos. En un error de validación, `details.errors` enumera los datos de entrada que fallan; en muchos otros errores lleva un `reason` que precisa el código, con los valores que lo acompañan. Su forma depende del código.
-- `request_id` — en todos los cuerpos de error que envía la API: el mismo id que la cabecera `X-Request-ID` que lleva cada respuesta de la API. Una respuesta del edge que hay delante de ella (un `502` o un `504`, por ejemplo, o un `413` por un cuerpo demasiado grande para llegar a la API) no lleva ni el cuerpo de error de la API ni la cabecera `X-Request-ID` ([Errores](/docs/errors#request-id)). Regístralo e inclúyelo cuando contactes con el soporte.
+- `request_id` — en todos los cuerpos de error que envía la API: el mismo id que el encabezado `X-Request-ID` que lleva cada respuesta de la API. Una respuesta del edge que hay delante de ella (un `502` o un `504`, por ejemplo, o un `413` por un cuerpo demasiado grande para llegar a la API) no lleva ni el cuerpo de error de la API ni el encabezado `X-Request-ID` ([Errores](/docs/errors#request-id)). Regístralo e inclúyelo cuando contactes a soporte.
 - `next_code` — solo se envía mientras se está renombrando un código: el código que llevará este error después. Cuando esté presente, decide según él en lugar de según `code`. Hoy no se está renombrando ningún código, así que la API no lo envía.
 
-[Errores](/docs/errors) enumera todos los códigos y motivos, y cuál de las APIs de Webhooks e Inboxes envía cada uno. (Versiones anteriores de esta página mostraban `validation_failed` como un `400`, con `fields` y `request_id` en el cuerpo. Las APIs nunca han enviado los dos primeros: un fallo de validación es un `422` `validation_error`, con `details`. `request_id` tampoco estaba entonces en el cuerpo; ahora lo llevan los cuerpos de error de la API.)
+[Errores](/docs/errors) enumera todos los códigos y motivos, y cuál de las APIs de Webhooks e Inboxes envía cada uno. (Versiones anteriores de esta página mostraban `validation_failed` como un `400`, con `fields` y `request_id` en el cuerpo. Las APIs nunca enviaron los dos primeros: una falla de validación es un `422` `validation_error`, con `details`. `request_id` tampoco estaba entonces en el cuerpo; ahora lo llevan los cuerpos de error de la API.)
 
 ## Códigos de estado HTTP {#status-codes}
 
@@ -115,20 +115,20 @@ Usamos un conjunto pequeño y predecible:
 | `201`     | Recurso creado. |
 | `202`     | Aceptada: el trabajo termina después de la respuesta ([Operaciones de larga duración](#operations)). |
 | `204`     | Éxito, sin cuerpo (lo habitual en DELETE). |
-| `400`     | No se ha podido leer la petición tal como se envió. `error.message`, o `message` en la API de infraestructura, dice por qué. |
+| `400`     | No se pudo leer la petición tal como se envió. `error.message`, o `message` en la API de infraestructura, dice por qué. |
 | `401`     | No hay ninguna credencial utilizable. Consulta [Autenticación](/docs/authentication). |
-| `402`     | En las APIs de las apps: tu plan o tu estado de facturación impiden la petición (una cuota, una función que tu plan no incluye, un workspace congelado). Reintentar no sirve de nada. |
+| `402`     | En las APIs de las apps: tu plan o tu estado de facturación impiden la petición (una cuota, una función que tu plan no incluye, un espacio de trabajo congelado). Reintentar no sirve de nada. |
 | `403`     | Autenticado, pero no autorizado (falta un alcance, proyecto equivocado, etc.). En Webhooks, también una credencial que no acepta. En la API de infraestructura, también una llamada fuera de las reglas de acceso de una clave de API. |
-| `404`     | El recurso no existe, O quien llama no puede verlo. No lo distinguimos a propósito — revelar que existe ya es en sí una fuga de acceso. |
+| `404`     | El recurso no existe, O quien llama no puede verlo. A propósito no distinguimos entre los dos casos — revelar que existe ya es en sí una fuga de acceso. |
 | `409`     | Conflicto de estado (un nombre ya en uso, una `Idempotency-Key` reutilizada con otro cuerpo, etc.). |
 | `413`     | El cuerpo supera el límite de tamaño. |
-| `422`     | La validación ha fallado. En un error de validación (`validation_error`), `error.details.errors` enumera los datos de entrada que fallan; en los demás códigos `422` de la API de Webhooks, como `invalid_payload` o `unknown_event_type`, es un objeto que nombra el valor o la regla que falla. En la API de infraestructura, `errors` contiene los campos que fallan. |
+| `422`     | La validación falló. En un error de validación (`validation_error`), `error.details.errors` enumera los datos de entrada que fallan; en los demás códigos `422` de la API de Webhooks, como `invalid_payload` o `unknown_event_type`, es un objeto que nombra el valor o la regla que falla. En la API de infraestructura, `errors` contiene los campos que fallan. |
 | `429`     | Limitado por tasa. Cuando `Retry-After` está presente, te indica cuándo reintentar. |
 | `500–504` | Problema en el servidor. Siempre es seguro reintentar las peticiones idempotentes. |
 
 ## Idempotencia {#idempotency}
 
-Unas pocas rutas aceptan una cabecera `Idempotency-Key`, para que un reintento no haga el trabajo dos veces. En Webhooks, es la publicación de un evento. Pasa cualquier valor único (lo habitual es un UUID):
+Unas pocas rutas aceptan un encabezado `Idempotency-Key`, para que un reintento no haga el trabajo dos veces. En Webhooks, es la publicación de un evento. Pasa cualquier valor único (lo habitual es un UUID):
 
 ```bash
 curl -X POST {{WEBHOOKS_BASE_URL}}/v1/events \
@@ -138,9 +138,9 @@ curl -X POST {{WEBHOOKS_BASE_URL}}/v1/events \
   -d '{ "event_type": "order.created", "payload": { "order_id": "1234" } }'
 ```
 
-Todas las demás rutas ignoran la cabecera. En la API de infraestructura, crear una VM dos veces crea dos VMs, con clave o sin ella. [Idempotencia](/docs/idempotency) enumera las rutas que la aceptan y qué hacer en las demás.
+Todas las demás rutas ignoran el encabezado. En la API de infraestructura, crear una VM dos veces crea dos VMs, con clave o sin ella. [Idempotencia](/docs/idempotency) enumera las rutas que la aceptan y qué hacer en las demás.
 
-Los endpoints GET siempre son idempotentes y no necesitan la cabecera.
+Los endpoints GET siempre son idempotentes y no necesitan el encabezado.
 
 ## Operaciones de larga duración {#operations}
 
@@ -161,9 +161,9 @@ Todos los timestamps están en **RFC 3339 / ISO 8601 en UTC**, con el sufijo `Z`
 2026-05-19T18:30:00Z
 ```
 
-Nunca en hora local, nunca con un desfase horario, nunca como epoch entero (salvo en las cabeceras de firma de los webhooks, que llevan un timestamp Unix porque es la convención que usan los firmantes HMAC). `Date.parse()` en JavaScript y los parsers equivalentes de la librería estándar de otros lenguajes manejan este formato de forma nativa.
+Nunca en hora local, nunca con un desfase horario, nunca como epoch entero (salvo en los encabezados de firma de los webhooks, que llevan un timestamp Unix porque es la convención que usan los firmantes HMAC). `Date.parse()` en JavaScript y los parsers equivalentes de la biblioteca estándar de otros lenguajes manejan este formato de forma nativa.
 
 ## Próximos pasos {#next-steps}
 
-- [Autenticación](/docs/authentication) explica la cabecera de autenticación, y los roles y las reglas de acceso que limitan una clave.
+- [Autenticación](/docs/authentication) explica el encabezado de autenticación, y los roles y las reglas de acceso que limitan una clave.
 - Las páginas de referencia — [Máquinas virtuales](/docs/api/vms), [Almacenamiento en bloques](/docs/api/block-storage), [Almacenamiento de objetos](/docs/api/object-storage), [Regiones](/docs/api/regions) — muestran las convenciones en acción.

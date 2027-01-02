@@ -133,6 +133,12 @@ jobs:
         # the marker" before it ships to the rendered docs.
         run: npm run lint:templates
 
+      - name: Spanish word check
+        # The Spanish pages and titles are neutral Latin American Spanish.
+        # Fails on words and forms from Spain, with the file, the line and
+        # what to write instead. It doesn't read code.
+        run: npm run lint:spanish
+
       - name: Link check
         uses: lycheeverse/lychee-action@v2
         with:

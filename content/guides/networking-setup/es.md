@@ -1,19 +1,19 @@
 ---
 title: "Configuración de red del proyecto"
-description: "Redes, subredes, routers y grupos de seguridad — la configuración de referencia para una aplicación multicapa."
+description: "Redes, subredes, enrutadores y grupos de seguridad — la configuración de referencia para una aplicación multicapa."
 publishedAt: 2026-05-20
-updatedAt: 2026-11-04
+updatedAt: 2027-01-02
 kind: guide
 ---
 
 # Configuración de red del proyecto
 
-La configuración de red de referencia de NimbusNexus para una aplicación multicapa: una red privada por capa (una de cara al público y otra solo para la base de datos), un router que las conecta entre sí y a internet, y grupos de seguridad que restringen el tráfico entre capas. Esta guía recorre la configuración de principio a fin y explica por qué existe cada pieza.
+La configuración de red de referencia de NimbusNexus para una aplicación multicapa: una red privada por capa (una de cara al público y otra solo para la base de datos), un enrutador que las conecta entre sí y a internet, y grupos de seguridad que restringen el tráfico entre capas. Esta guía recorre la configuración de principio a fin y explica por qué existe cada pieza.
 
 Al final tendrás:
 
 - Dos redes, cada una con una subred (`10.0.1.0/24` para la web y `10.0.2.0/24` para la base de datos)
-- Un router con gateway externo, conectado a las dos subredes
+- Un enrutador con puerta de enlace externa, conectado a las dos subredes
 - Dos grupos de seguridad: `web-sg` (HTTPS abierto a internet) y `db-sg` (puerto 5432 solo desde `web-sg`)
 - Una forma de probar que el aislamiento funciona
 
@@ -63,7 +63,7 @@ export DB_NET_ID="<db-network-id>"
 
 ## 2 · Crea dos subredes {#subnets}
 
-Dale a cada red un bloque de direcciones. Elige uno que no se solape con la VPN de tu oficina, la red de tu casa ni ninguna otra red a la que puedas conectarte más adelante (por eso `192.168.0.0/16` suele ser una mala elección — se usa demasiado). Los bloques dentro de `10.0.0.0/16` sirven para la mayoría de las configuraciones; `172.16.0.0/12` también está bien.
+Dale a cada red un bloque de direcciones. Elige uno que no se superponga con la VPN de tu oficina, la red de tu casa ni ninguna otra red a la que puedas conectarte más adelante (por eso `192.168.0.0/16` suele ser una mala elección — se usa demasiado). Los bloques dentro de `10.0.0.0/16` sirven para la mayoría de las configuraciones; `172.16.0.0/12` también está bien.
 
 ```bash
 # Web subnet
@@ -91,7 +91,7 @@ curl -X POST {{API_BASE_URL}}/api/v1/subnet/ \
   }"
 ```
 
-La IP del gateway es la dirección de la interfaz del router en esa subred. Las VMs la usan como ruta por defecto.
+La IP de la puerta de enlace es la dirección de la interfaz del enrutador en esa subred. Las VMs la usan como ruta predeterminada.
 
 Guarda los `id` de las dos subredes:
 
@@ -100,9 +100,9 @@ export WEB_SUBNET_ID="<web-subnet-id>"
 export DB_SUBNET_ID="<db-subnet-id>"
 ```
 
-## 3 · Crea el router y conéctalo a las dos subredes {#router}
+## 3 · Crea el enrutador y conéctalo a las dos subredes {#router}
 
-El router es lo que saca el tráfico de las subredes a internet (y lo trae de vuelta), y lo lleva de una subred a la otra. `GET /api/v1/router/artifacts` lista las redes externas a las que puede conectarse:
+El enrutador es lo que saca el tráfico de las subredes a internet (y lo trae de vuelta), y lo lleva de una subred a la otra. `GET /api/v1/router/artifacts` lista las redes externas a las que puede conectarse:
 
 ```bash
 curl -s {{API_BASE_URL}}/api/v1/router/artifacts \
@@ -123,9 +123,9 @@ curl -X POST {{API_BASE_URL}}/api/v1/router/ \
   }"
 ```
 
-`external_gateway_info` reserva una IP pública en el router y activa SNAT para el tráfico saliente de las subredes conectadas a él. También necesita `bandwidth_subscription` y `bandwidth_mbps` (un múltiplo de 10): el gateway queda limitado a ese ancho de banda, y el ancho de banda se factura ([Datos de precios](/docs/api/pricing-data)).
+`external_gateway_info` reserva una IP pública en el enrutador y activa SNAT para el tráfico saliente de las subredes conectadas a él. También necesita `bandwidth_subscription` y `bandwidth_mbps` (un múltiplo de 10): la puerta de enlace queda limitada a ese ancho de banda, y el ancho de banda se factura ([Datos de precios](/docs/api/pricing-data)).
 
-Guarda el id del router y conéctalo a las dos subredes:
+Guarda el id del enrutador y conéctalo a las dos subredes:
 
 ```bash
 export ROUTER_ID="<router-id>"
@@ -145,7 +145,7 @@ La capa web ya puede llegar a la capa de base de datos, y las VMs de la base de 
 
 ## 4 · Crea los grupos de seguridad {#security-groups}
 
-Los grupos de seguridad son firewalls con estado que se aplican a las interfaces de red de una VM. Controlan el tráfico entrante (ingress) y el saliente (egress). "Con estado" significa que el tráfico de vuelta de una conexión iniciada desde dentro se permite automáticamente — solo necesitas reglas para las conexiones iniciadas desde fuera. Un grupo nuevo deja salir todo el tráfico y no deja entrar nada, así que estos dos solo necesitan reglas de entrada.
+Los grupos de seguridad son firewalls con estado que se aplican a las interfaces de red de una VM. Controlan el tráfico entrante (ingress) y el saliente (egress). "Con estado" significa que el tráfico de vuelta de una conexión iniciada desde adentro se permite automáticamente — solo necesitas reglas para las conexiones iniciadas desde afuera. Un grupo nuevo deja salir todo el tráfico y no deja entrar nada, así que estos dos solo necesitan reglas de entrada.
 
 ```bash
 curl -X POST {{API_BASE_URL}}/api/v1/security_group/ \
@@ -159,7 +159,7 @@ curl -X POST {{API_BASE_URL}}/api/v1/security_group/ \
   -d '{ "name": "db-sg", "description": "Database tier" }'
 ```
 
-Guarda los `id` de los dos grupos y, después, añade una regla por llamada:
+Guarda los `id` de los dos grupos y, después, agrega una regla por llamada:
 
 ```bash
 export WEB_SG_ID="<web-sg-id>"
@@ -208,13 +208,13 @@ curl -X POST {{API_BASE_URL}}/api/v1/security_group/rule \
   }"
 ```
 
-El `remote_sec_grp` de la regla del grupo de seguridad de la base de datos es lo que impone que "solo la capa web puede conectarse" — en lugar de un CIDR estático, la regla hace referencia al propio grupo de seguridad. Cualquier VM de `web-sg` puede llegar a la base de datos. Añade o quita VMs de `web-sg` y la lista de acceso se actualiza automáticamente.
+El `remote_sec_grp` de la regla del grupo de seguridad de la base de datos es lo que impone que "solo la capa web puede conectarse" — en lugar de un CIDR estático, la regla hace referencia al propio grupo de seguridad. Cualquier VM de `web-sg` puede llegar a la base de datos. Agrega o quita VMs de `web-sg` y la lista de acceso se actualiza automáticamente.
 
-El grupo de seguridad web abre el puerto 22 (SSH) a una IP concreta de la oficina, no a todo el mundo. No abras SSH a `0.0.0.0/0` — en todas las nubes hay escáneres que prueban el 22 en busca de contraseñas débiles.
+El grupo de seguridad web abre el puerto 22 (SSH) desde una IP específica de la oficina, no desde todo el mundo. No abras SSH a `0.0.0.0/0` — en todas las nubes hay escáneres que prueban el 22 en busca de contraseñas débiles.
 
 ## 5 · Conecta las VMs {#attach}
 
-Al crear una VM, indica la red y los grupos de seguridad. [Inicio rápido](/docs/quickstart#region) muestra de dónde salen la imagen y los valores de `spec`. `sshs` indica una [clave SSH](/docs/api/ssh-keys) que hayas registrado.
+Al crear una VM, indica la red y los grupos de seguridad. El [Inicio rápido](/docs/quickstart#region) muestra de dónde salen la imagen y los valores de `spec`. `sshs` indica una [clave SSH](/docs/api/ssh-keys) que hayas registrado.
 
 ```bash
 export SSH_KEY_NAME="<ssh-key-name>"
@@ -283,12 +283,12 @@ Si alguna de estas pruebas no se comporta como esperabas, algo falla en las regl
 
 - **No es VPC peering.** Es la red interna de un proyecto. Las redes de dos proyectos de NimbusNexus no hacen peering entre sí — por diseño (consulta [Modelo de seguridad](/docs/security#network)).
 - **No es un WAF ni una capa anti-DDoS completos.** Los grupos de seguridad trabajan en L3/L4 — no pueden inspeccionar el cuerpo de las peticiones HTTP. Para filtrar en la capa de aplicación, ejecuta un WAF (p. ej. ModSecurity detrás de nginx) en la capa web.
-- **No es autoescalado.** Gestionas las VMs a mano. Para flotas con autoescalado sirven las mismas primitivas de red, pero te convendrá usar infraestructura como código (Terraform, Pulumi) para gestionarlas a escala.
+- **No es escalamiento automático.** Administras las VMs manualmente. Para flotas con escalamiento automático sirven las mismas primitivas de red, pero te convendrá usar infraestructura como código (Terraform, Pulumi) para administrarlas a escala.
 
 ## Próximos pasos {#next-steps}
 
 - [Referencia de redes](/docs/api/networks) — todas las opciones de la llamada de creación.
 - [Referencia de subredes](/docs/api/subnets) — configuración de IPv6, opciones de DHCP y servidores de nombres DNS personalizados.
 - [Referencia de grupos de seguridad](/docs/api/security-groups) — la sintaxis completa de las reglas.
-- [Referencia de routers](/docs/api/routers) — rutas estáticas y cómo funciona el NAT.
+- [Referencia de enrutadores](/docs/api/routers) — rutas estáticas y cómo funciona el NAT.
 - [IPs flotantes](/docs/api/floating-ips) — la primitiva de IP pública que conecta todo esto con el exterior.

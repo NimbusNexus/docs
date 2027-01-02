@@ -2,13 +2,13 @@
 title: "Despliega un sitio estático"
 description: "El almacenamiento de objetos como destino de hosting — bucket, lectura pública, dominio propio, ~5 minutos."
 publishedAt: 2026-05-20
-updatedAt: 2026-12-09
+updatedAt: 2027-01-02
 kind: guide
 ---
 
 # Despliega un sitio estático
 
-El almacenamiento de objetos compatible con S3 también sirve como hosting de sitios estáticos. Subes los archivos compilados a un bucket, los marcas como de lectura pública, apuntas tu dominio a la URL del bucket y tienes un sitio estático respaldado por un CDN por unos céntimos al mes.
+El almacenamiento de objetos compatible con S3 también sirve como hosting de sitios estáticos. Subes los archivos compilados a un bucket, los marcas como de lectura pública, apuntas tu dominio a la URL del bucket y tienes un sitio estático respaldado por un CDN por unos centavos al mes.
 
 Esta guía te lleva de un directorio `dist/` compilado (la salida de cualquier generador moderno de sitios estáticos — Next.js export, Astro, Hugo, HTML plano) a un sitio en producción en tu dominio.
 
@@ -16,7 +16,7 @@ Esta guía te lleva de un directorio `dist/` compilado (la salida de cualquier g
 
 - Una cuenta de NimbusNexus con una clave de API.
 - Un sitio compilado en un directorio `dist/` local.
-- Un dominio que controles (o usa un subdominio emitido por NimbusNexus para saltarte el paso del dominio).
+- Un dominio que controles (o usa un subdominio emitido por NimbusNexus para omitir el paso del dominio).
 - `awscli` configurado para hablar con el almacenamiento de objetos de NimbusNexus (o cualquier cliente compatible con S3 — `rclone`, `mc`, `s3cmd`).
 
 ```bash
@@ -79,9 +79,9 @@ aws s3 sync ./dist s3://$BUCKET \
   --endpoint-url https://s3.example.com
 ```
 
-`--delete` elimina los archivos del bucket que ya no están en `./dist`. `--cache-control` pone una cabecera de caché de 1 hora en cada objeto — lo bastante larga para que los navegadores no los vuelvan a descargar en cada carga de página y lo bastante corta para no tener que invalidar cachés a mano al corregir una errata.
+`--delete` elimina los archivos del bucket que ya no están en `./dist`. `--cache-control` pone un encabezado de caché de 1 hora en cada objeto — lo bastante largo para que los navegadores no los vuelvan a descargar en cada carga de página y lo bastante corto para no tener que invalidar cachés a mano al corregir un error tipográfico.
 
-Para los archivos que NUNCA deben ir a caché (tu `index.html`):
+Para los archivos que NUNCA deben guardarse en caché (tu `index.html`):
 
 ```bash
 aws s3 cp ./dist/index.html s3://$BUCKET/index.html \
@@ -91,7 +91,7 @@ aws s3 cp ./dist/index.html s3://$BUCKET/index.html \
 
 El patrón: caché larga en los assets con hash (`/_app/[hash].js`) y no-cache en el HTML de entrada que los referencia. Es el mismo patrón que usan internamente Vercel, Netlify y Cloudflare Pages.
 
-## 4 · Comprueba que funciona {#verify}
+## 4 · Verifica que funciona {#verify}
 
 Abre `https://my-site.s3.example.com` en un navegador. Deberías ver tu sitio.
 
@@ -104,7 +104,7 @@ curl {{API_BASE_URL}}/v1/buckets/$BUCKET \
 
 ## 5 · Dominio propio (opcional) {#custom-domain}
 
-Añade en tu registrador un registro DNS que apunte tu dominio al bucket:
+Agrega en tu registrador un registro DNS que apunte tu dominio al bucket:
 
 ```text
 www.example.com   CNAME   my-site.s3.example.com
@@ -113,7 +113,7 @@ www.example.com   CNAME   my-site.s3.example.com
 Para un dominio raíz (`example.com` sin `www.`), los CNAME no funcionan — según el RFC, los registros CNAME en la raíz del dominio no están permitidos. Dos opciones:
 
 1. Usa `www.example.com` como dominio canónico y redirige la raíz → www
-2. Añade un registro A en la raíz que apunte a una [IP flotante](/docs/api/floating-ips) asociada a una VM diminuta que haga la redirección (300 líneas de configuración de nginx, ~$5/mes)
+2. Agrega un registro A en la raíz que apunte a una [IP flotante](/docs/api/floating-ips) asociada a una VM diminuta que haga la redirección (300 líneas de configuración de nginx, ~$5/mes)
 
 Cuando el registro DNS se propague (de 1 minuto a 24 horas, según el TTL de tu registrador):
 
@@ -128,9 +128,9 @@ curl -X PATCH {{API_BASE_URL}}/v1/buckets/$BUCKET \
 
 Esto indica al bucket que acepte peticiones con `Host: www.example.com` y que emita un certificado TLS para ese nombre de host (de Let's Encrypt, con renovación automática).
 
-## 6 · Monta una pipeline de despliegue {#cd}
+## 6 · Configura un pipeline de despliegue {#cd}
 
-Lo anterior es el despliegue puntual. Para CI/CD, el patrón es el mismo `aws s3 sync` desde una GitHub Action (o cualquier runner de CI):
+Lo anterior es un despliegue de una sola vez. Para CI/CD, el patrón es el mismo `aws s3 sync` desde una GitHub Action (o cualquier runner de CI):
 
 ```yaml
 # .github/workflows/deploy.yml (abbreviated)
@@ -146,13 +146,13 @@ Lo anterior es el despliegue puntual. Para CI/CD, el patrón es el mismo `aws s3
 
 La mayoría de los sistemas de CI ya tienen acciones de despliegue compatibles con S3; las apuntas a nuestro endpoint y funcionan sin cambios.
 
-## Coste {#cost}
+## Costo {#cost}
 
-Almacenamiento: $0.0109/GB·mes en standard. Un sitio de 50 MB cuesta menos de una décima de céntimo al mes.
+Almacenamiento: $0.0109/GB·mes en standard. Un sitio de 50 MB cuesta menos de una décima de centavo al mes.
 
-Egress: gratis los primeros 100 GB/mes y $0.01/GB a partir de ahí. Un sitio que sirve 100k páginas vistas a 200 KB por página son 20 GB — todavía dentro del tier gratuito.
+Egress: gratis los primeros 100 GB/mes y $0.01/GB a partir de ahí. Un sitio que sirve 100k vistas de página a 200 KB cada una usa 20 GB — todavía dentro del nivel gratuito.
 
-Frente a la misma carga de trabajo en AWS CloudFront + S3: normalmente 4–6× más barato en la línea de egress y parecido en la de almacenamiento.
+En comparación con la misma carga de trabajo en AWS CloudFront + S3: normalmente 4–6× más barato en la línea de egress y parecido en la de almacenamiento.
 
 ## Próximos pasos {#next-steps}
 

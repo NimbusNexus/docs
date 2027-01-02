@@ -2,31 +2,31 @@
 title: "Inicio rápido de Webhooks"
 description: "Registra un endpoint, publica un evento y verifica la entrega firmada — tres peticiones y un handler."
 publishedAt: 2026-08-05
-updatedAt: 2026-12-30
+updatedAt: 2027-01-02
 kind: quickstart
 ---
 
 # Inicio rápido de Webhooks
 
-De cero a una entrega verificada. Vas a registrar un endpoint receptor, publicarle un evento y comprobar la firma del webhook que llega.
+De cero a una entrega verificada. Vas a registrar un endpoint receptor, publicarle un evento y verificar la firma del webhook que llega.
 
 ## Antes de empezar {#before}
 
 Necesitas dos cosas:
 
-- **Una clave de API con alcance admin.** Emite una en tu consola de la cuenta de NimbusNexus, en **API keys**, eligiendo **Webhooks** como producto y `admin` como alcance. El [resumen del producto](/docs/product-webhooks#access) explica los alcances. Ponla en tu shell:
+- **Una clave de API con alcance admin.** Emite una en la consola de tu cuenta de NimbusNexus, en **API keys**, eligiendo **Webhooks** como producto y `admin` como alcance. El [resumen del producto](/docs/product-webhooks#access) explica los alcances. Ponla en tu shell:
 
   ```bash
   export ADMIN_KEY="eyJ…"
   ```
 
-- **Una URL HTTPS pública que ejecute tu handler.** Entregamos por internet, así que `localhost` no sirve. Para una primera prueba, sirve un túnel a tu portátil (`cloudflared tunnel --url http://localhost:3000`, o ngrok).
+- **Una URL HTTPS pública que ejecute tu handler.** Entregamos por internet, así que `localhost` no sirve. Para una primera prueba, funciona un túnel a tu laptop (`cloudflared tunnel --url http://localhost:3000`, o ngrok).
 
 Todas las rutas siguientes son relativas a `{{WEBHOOKS_BASE_URL}}`.
 
 ## 1. Registra un endpoint {#endpoint}
 
-Un endpoint es la URL HTTPS a la que entregamos, más las suscripciones que deciden qué tipos de evento recibe. Este recibe todo lo que empieza por `order.`:
+Un endpoint es la URL HTTPS a la que entregamos, más las suscripciones que deciden qué tipos de evento recibe. Este recibe todo lo que empieza con `order.`:
 
 ```bash
 curl -sX POST {{WEBHOOKS_BASE_URL}}/v1/endpoints \
@@ -51,18 +51,18 @@ La respuesta incluye el endpoint y su **secreto de firma**:
 }
 ```
 
-El secreto se muestra **una sola vez**. Guárdalo ahora en tu gestor de secretos — es con lo que verificas las entregas, y no se puede volver a consultar. Si lo pierdes, rótalo y actualiza tu handler.
+El secreto se muestra **una sola vez**. Guárdalo ahora en tu administrador de secretos — es con lo que verificas las entregas, y no se puede volver a consultar. Si lo pierdes, rótalo y actualiza tu handler.
 
-`match_kind` acepta `exact`, `prefix`, `suffix` o `all`. Empieza por algo acotado: una suscripción `all` en un receptor que solo entiende dos tipos de evento te obliga a escribir en tu handler un filtro que la suscripción podría haber hecho por ti.
+`match_kind` acepta `exact`, `prefix`, `suffix` o `all`. Empieza con algo acotado: una suscripción `all` en un receptor que solo entiende dos tipos de evento te obliga a programar en tu handler un filtrado que la suscripción podría haber hecho por ti.
 
-**Si tu workspace exige la verificación de endpoints**, el endpoint no recibe nada hasta que supera un desafío de un solo uso: enviamos por POST una petición `webhook.verify` con un token, y tu handler responde 2xx con el token en el cuerpo. Un plan puede exigirla, y cualquier workspace puede activarla; la página **Settings** de la consola muestra si el tuyo la exige. Añade a tu handler las pocas líneas de [Verificación de endpoints](/docs/product-webhooks/endpoint-verification#handler) y después:
+**Si tu espacio de trabajo exige la verificación de endpoints**, el endpoint no recibe nada hasta que supera un desafío de un solo uso: enviamos por POST una petición `webhook.verify` con un token, y tu handler responde 2xx con el token en el cuerpo. Un plan puede exigirla, y cualquier espacio de trabajo puede activarla; la página **Settings** de la consola muestra si el tuyo la exige. Agrega a tu handler las pocas líneas de [Verificación de endpoints](/docs/product-webhooks/endpoint-verification#handler) y después:
 
 ```bash
 curl -sX POST {{WEBHOOKS_BASE_URL}}/v1/endpoints/ep_3f9a…/verify \
   -H "Authorization: Bearer $ADMIN_KEY"
 ```
 
-`"verified": true` en la respuesta significa que la ha superado.
+`"verified": true` en la respuesta significa que la superó.
 
 ## 2. Publica un evento {#publish}
 
@@ -79,7 +79,7 @@ curl -sX POST {{WEBHOOKS_BASE_URL}}/v1/events \
 
 El campo es `event_type`, no `type` — `type` es el nombre del campo dentro del sobre *entregado*, que es un objeto distinto. Enviar `type` aquí da un `422`.
 
-La respuesta te dice qué ha producido la publicación:
+La respuesta te dice qué produjo la publicación:
 
 ```json
 {
@@ -93,14 +93,14 @@ La respuesta te dice qué ha producido la publicación:
 }
 ```
 
-`id` es el id del evento en la API (`GET /v1/events/{id}`). `event_uid` es el id que recibe tu endpoint, como `id` del sobre y en la cabecera `X-Webhook-Event-Id` — deduplica por él.
+`id` es el id del evento en la API (`GET /v1/events/{id}`). `event_uid` es el id que recibe tu endpoint, como `id` del sobre y en el encabezado `X-Webhook-Event-Id` — deduplica por él.
 
-`deliveries_created: 0` es la sorpresa más habitual en la primera ejecución, y tiene dos causas:
+`deliveries_created: 0` es la sorpresa más común en la primera ejecución, y tiene dos causas:
 
 - **Ningún endpoint está suscrito a ese tipo.** Compara el patrón de suscripción del endpoint con el tipo que enviaste.
-- **Los endpoints que coinciden no están verificados**, y tu workspace exige verificación. `skipped_unverified` los cuenta; [verifica el endpoint](/docs/product-webhooks/endpoint-verification) y vuelve a publicar.
+- **Los endpoints que coinciden no están verificados**, y tu espacio de trabajo exige verificación. `skipped_unverified` los cuenta; [verifica el endpoint](/docs/product-webhooks/endpoint-verification) y vuelve a publicar.
 
-La cabecera `Idempotency-Key` es lo que permite reintentar la publicación sin riesgo: volver a enviar la misma clave devuelve el evento original en lugar de repartirlo otra vez.
+El encabezado `Idempotency-Key` es lo que permite reintentar la publicación sin riesgo: volver a enviar la misma clave devuelve el evento original en lugar de repartirlo otra vez.
 
 ## 3. Verifica la entrega {#verify}
 
@@ -110,7 +110,7 @@ El webhook llega a tu URL como un POST cuyo cuerpo es el evento dentro de un sob
 {"created_at":"2026-10-19T15:04:12.483211+00:00","data":{"order_id":"ord_123","total":4200},"id":"8f1c2e4a9b7d4c3e8a6f5b2d1c0e9a7b","type":"order.created","version":"1"}
 ```
 
-`data` es el payload que publicaste, `id` el `event_uid` y `type` el tipo de evento. Comprueba la firma antes de hacer cualquier trabajo — un handler que se la salta procesará cualquier cosa que encuentre tu URL.
+`data` es el payload que publicaste, `id` el `event_uid` y `type` el tipo de evento. Verifica la firma antes de hacer cualquier trabajo — un handler que se la salta procesará cualquier cosa que llegue a tu URL.
 
 ```python
 import hashlib, hmac, time
@@ -140,23 +140,23 @@ def handle(request):
 
 Firmar los bytes en bruto, y no un objeto recodificado, es el detalle que hace tropezar a la gente: analizar y volver a serializar el JSON reordena las claves y cambia los espacios en blanco, y la firma se calcula sobre los bytes que enviamos. Lee el cuerpo una vez, guárdalo, verifica y después analízalo.
 
-El contrato completo — todas las cabeceras, y por qué existe cada regla — está en [Verificación de firmas](/docs/product-webhooks/signatures). Los [SDKs](/docs/product-webhooks/sdks) incluyen un helper `verify` que lo implementa todo, y es la vía recomendada.
+El contrato completo — todos los encabezados, y por qué existe cada regla — está en [Verificación de firmas](/docs/product-webhooks/signatures). Los [SDKs](/docs/product-webhooks/sdks) incluyen una función `verify` que lo implementa todo, y es la opción recomendada.
 
-## 4. Confirma que ha llegado {#confirm}
+## 4. Confirma que llegó {#confirm}
 
 ```bash
 curl -s "{{WEBHOOKS_BASE_URL}}/v1/deliveries?limit=1" \
   -H "Authorization: Bearer $ADMIN_KEY"
 ```
 
-Esta es tu entrega más reciente. Su `status` es `sent` en cuanto tu handler ha respondido 2xx. Si el handler estaba caído durante el paso 2, es `failed` y [seguimos intentándolo](/docs/product-webhooks/deliveries#retries): a los 5 segundos, 5 minutos, 30 minutos y así sucesivamente, de modo que la entrega llega por sí sola cuando el handler vuelve a funcionar. Para que se envíe enseguida, vuelve a entregarla:
+Esta es tu entrega más reciente. Su `status` es `sent` en cuanto tu handler responde 2xx. Si el handler estaba caído durante el paso 2, es `failed` y [seguimos intentándolo](/docs/product-webhooks/deliveries#retries): a los 5 segundos, 5 minutos, 30 minutos y así sucesivamente, de modo que la entrega llega por sí sola cuando el handler vuelve a funcionar. Para que se envíe de inmediato, vuelve a entregarla:
 
 ```bash
 curl -sX POST {{WEBHOOKS_BASE_URL}}/v1/deliveries/dlv_456/redeliver \
   -H "Authorization: Bearer $ADMIN_KEY"
 ```
 
-Tras su último intento, en Free unas 2,5 horas después del primero, una entrega queda `dead` y espera en la cola dead-letter (`?status=dead`) hasta que la vuelvas a entregar.
+Después de su último intento, en Free unas 2.5 horas después del primero, una entrega queda `dead` y espera en la cola dead-letter (`?status=dead`) hasta que la vuelvas a entregar.
 
 ## Próximos pasos {#next-steps}
 

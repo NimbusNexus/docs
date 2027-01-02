@@ -2,13 +2,13 @@
 title: "SDK de Go"
 description: "Cliente de Go idiomático para la API REST de NimbusNexus. Compatible con context, sin dependencias."
 publishedAt: 2026-05-20
-updatedAt: 2026-05-20
+updatedAt: 2027-01-02
 kind: sdk
 ---
 
 # SDK de Go
 
-> **Estado: versión preliminar.** El SDK está en desarrollo activo. Esta página documenta la forma de la v1.0; hasta que se publique el módulo, usa directamente la API REST según [Autenticación](/docs/authentication) y [Convenciones](/docs/conventions).
+> **Estado: versión preliminar.** El SDK está en desarrollo activo. Esta página documenta la forma de la v1.0; hasta que se publique el módulo, usa directamente la API REST como se indica en [Autenticación](/docs/authentication) y [Convenciones](/docs/conventions).
 
 Un cliente de Go idiomático. Compatible con context, sin dependencias en tiempo de ejecución y generado a partir de la especificación OpenAPI. Pensado para Go 1.22+.
 
@@ -65,12 +65,12 @@ func main() {
 
 ## Principios de diseño {#design}
 
-- **Context en todas partes.** Todas las llamadas a la API reciben un `context.Context`. Sin atajos con un context por defecto. Para cancelar una petición lenta, cancela su context.
+- **Context en todas partes.** Todas las llamadas a la API reciben un `context.Context`. Sin atajos con un context predeterminado. Para cancelar una petición lenta, cancela su context.
 - **Refleja la API REST.** `client.VMs.List(ctx, ...)` es `GET /v1/vms`. Los grupos de recursos siguen la URL — `client.Databases.Snapshots.List(ctx, dbID, ...)` es `GET /v1/databases/{db_id}/snapshots`.
-- **Cero dependencias en tiempo de ejecución.** Solo la librería estándar. Dejamos claro que no incluimos `viper`, `cobra` ni ninguna otra librería complementaria con opiniones propias — eso lo decides tú.
+- **Cero dependencias en tiempo de ejecución.** Solo la biblioteca estándar. Lo decimos claro: no incorporamos `viper`, `cobra` ni ninguna otra biblioteca complementaria que imponga su propio estilo — eso lo decides tú.
 - **Parámetros idiomáticos con punteros.** Los campos opcionales son punteros (`*string`, `*int`); usa los helpers `nn.String("...")`, `nn.Int(42)` y `nn.Bool(true)` para obtener la dirección de literales.
-- **Idempotencia por defecto.** Las llamadas de escritura generan automáticamente un `IdempotencyKey` UUID. Sustitúyelo con `nn.VMCreateParams{ IdempotencyKey: nn.String("...") }`.
-- **Reintenta los 429 y 5xx.** La configuración por defecto reintenta con backoff exponencial + jitter. Desactívalo con `nn.Config{ MaxRetries: -1 }`.
+- **Idempotencia de forma predeterminada.** Las llamadas de escritura generan automáticamente un `IdempotencyKey` UUID. Puedes reemplazarlo con `nn.VMCreateParams{ IdempotencyKey: nn.String("...") }`.
+- **Reintenta los 429 y 5xx.** La configuración predeterminada reintenta con backoff exponencial y jitter. Desactiva los reintentos con `nn.Config{ MaxRetries: -1 }`.
 
 ## Configuración {#config}
 
@@ -88,7 +88,7 @@ client := nn.NewClient(nn.Config{
 
 ## Helper de verificación de webhooks {#webhooks}
 
-Esto verifica los [webhooks de la plataforma](/docs/webhooks) — las notificaciones que NimbusNexus te envía sobre tu propia infraestructura, firmadas con cabeceras `NN-`. **No** es el helper del [producto Webhooks](/docs/product-webhooks), que firma con cabeceras `X-Webhook-` y tiene su propio módulo de Go; los dos exponen una función `Verify` con el mismo nombre y firmas distintas, así que un fragmento de la página equivocada no compila en ningún sitio útil. El import de abajo usa el alias `nnwebhooks` para que en la llamada se vea cuál es cuál.
+Esto verifica los [webhooks de la plataforma](/docs/webhooks) — las notificaciones que NimbusNexus te envía sobre tu propia infraestructura, firmadas con encabezados `NN-`. **No** es el helper del [producto Webhooks](/docs/product-webhooks), que firma con encabezados `X-Webhook-` y tiene su propio módulo de Go; los dos exponen una función `Verify` con el mismo nombre y firmas distintas, así que un fragmento tomado de la página equivocada no compila en ningún lugar útil. El import de abajo usa el alias `nnwebhooks` para que en la llamada se vea cuál es cuál.
 
 ```go
 import nnwebhooks "github.com/NimbusNexus/nimbusnexus-go/webhooks"
@@ -113,7 +113,7 @@ func handleWebhook(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-El verificador usa `crypto/hmac.Equal` para la comparación en tiempo constante y aplica una ventana de replay de 5 minutos mediante la cabecera `NN-Timestamp`.
+El verificador usa `crypto/hmac.Equal` para la comparación en tiempo constante y aplica una ventana de replay de 5 minutos mediante el encabezado `NN-Timestamp`.
 
 ## Helper de paginación {#pagination}
 
@@ -171,16 +171,16 @@ Tipos de error: `AuthenticationError`, `PermissionError`, `ValidationError`, `No
 
 ## Estado actual {#status}
 
-El SDK se está generando a partir de la especificación OpenAPI, pero todavía no se ha publicado. Mientras tanto:
+El SDK se está generando a partir de la especificación OpenAPI, pero todavía no se publicó. Mientras tanto:
 
 - Usa directamente la API REST. La autenticación y las convenciones están documentadas y son estables.
 - La forma que muestra esta página es el diseño de API con el que nos comprometemos.
-- Suscríbete al [changelog]({{BASE_URL}}/changelog) para enterarte del anuncio de la versión.
+- Suscríbete al [changelog]({{BASE_URL}}/changelog) para enterarte cuando anunciemos el lanzamiento.
 
 ## Próximos pasos {#next-steps}
 
 - [Autenticación](/docs/authentication) — qué hace `APIKey` en la petición HTTP.
-- [Webhooks de la plataforma](/docs/webhooks) — qué comprueba `nnwebhooks.Verify`.
-- [Resumen de Webhooks](/docs/product-webhooks) — el producto independiente de entrega de webhooks, con su propio módulo de Go y sus propias cabeceras de firma.
+- [Webhooks de la plataforma](/docs/webhooks) — qué verifica `nnwebhooks.Verify`.
+- [Resumen de Webhooks](/docs/product-webhooks) — el producto independiente de entrega de webhooks, con su propio módulo de Go y sus propios encabezados de firma.
 - [Paginación](/docs/pagination) — qué recorren los iteradores.
 - [Errores](/docs/errors) — los códigos que corresponden a los tipos de error tipados de arriba.

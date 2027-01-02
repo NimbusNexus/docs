@@ -2,7 +2,7 @@
 title: "Registros DNS"
 description: "Registros A, AAAA, CNAME, MX, TXT, SRV y NS dentro de una zona."
 publishedAt: 2026-05-20
-updatedAt: 2026-11-03
+updatedAt: 2027-01-02
 kind: reference
 ---
 
@@ -39,11 +39,11 @@ www.example.com → A → 203.0.113.5
                   → 203.0.113.7
 ```
 
-Los servidores de nombres sirven los tres valores en cada consulta, y los resolutores reparten las peticiones entre ellos — un balanceo de carga round-robin básico sin LB. Para un balanceo de carga de verdad, apuntarías el registro a la VIP de un [balanceador de carga](/docs/api/load-balancers); los registros multivalor son para los casos en los que el cliente + el resolutor pueden gestionar el failover por su cuenta (la mayoría de los clientes HTTP modernos pueden).
+Los servidores de nombres sirven los tres valores en cada consulta, y los resolutores reparten las peticiones entre ellos — un balanceo de carga round-robin básico sin LB. Para un balanceo de carga de verdad, apuntarías el registro a la VIP de un [balanceador de carga](/docs/api/load-balancers); los registros multivalor son para los casos en los que el cliente + el resolutor pueden encargarse del failover por su cuenta (la mayoría de los clientes HTTP modernos pueden).
 
 ## TTLs {#ttl}
 
-Cada conjunto de registros tiene un TTL en segundos — el tiempo que los resolutores guardan la respuesta en caché antes de volver a consultar. Fija `ttl` al crear o actualizar un conjunto de registros. Si no lo indicas, el conjunto de registros usa el TTL de su zona, que es 3600 (1 hora) salvo que fijes otro en la zona.
+Cada conjunto de registros tiene un TTL en segundos — el tiempo que los resolutores guardan la respuesta en caché antes de volver a consultar. Define `ttl` al crear o actualizar un conjunto de registros. Si no lo indicas, el conjunto de registros usa el TTL de su zona, que es 3600 (1 hora) a menos que definas otro en la zona.
 
 Elige TTLs más bajos mientras estés iterando activamente; súbelos cuando los registros se estabilicen, para reducir el volumen de consultas.
 

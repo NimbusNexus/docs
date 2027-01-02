@@ -180,10 +180,13 @@ the sidebar nav, the right-rail TOC, and the rendered breadcrumb.
   not contain a leftover `<!-- TEMPLATE — copy this file ... -->`
   block. Catches "copied a template, forgot to delete the marker"
   before it ships.
+- **Spanish words** — the Spanish pages and titles are neutral Latin American
+  Spanish and say "tú". The check names each word or form from Spain, with
+  what to write instead. It doesn't read code.
 - **Link check** — every internal `/docs/...` and external `https://...`
   resolves. Catches cross-references that break when a page renames.
 
-Run all five locally:
+Run all six locally:
 
 ```bash
 npm install
