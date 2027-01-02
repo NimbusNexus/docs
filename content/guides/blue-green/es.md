@@ -1,14 +1,14 @@
 ---
 title: "Despliegues blue/green con IPs flotantes"
-description: "Despliegues sin downtime moviendo una IP flotante entre dos VMs en caliente."
+description: "Despliegues sin tiempo de inactividad moviendo una IP flotante entre dos VMs en caliente."
 publishedAt: 2026-05-20
-updatedAt: 2026-11-04
+updatedAt: 2027-01-02
 kind: guide
 ---
 
 # Despliegues blue/green con IPs flotantes
 
-El patrón blue/green clásico: ejecuta la producción actual detrás de una IP flotante, construye la nueva versión en una VM aparte, ejecuta smoke tests contra ella mientras sigue fuera del tráfico público y, después, mueve la IP flotante de la VM antigua a la nueva. El tráfico cambia en cuanto se asocia la IP. Si algo sale mal, devuelve la IP a la VM antigua.
+El patrón blue/green clásico: ejecuta la producción actual detrás de una IP flotante, construye la nueva versión en una VM aparte, ejecuta smoke tests contra ella mientras sigue fuera del tráfico público y, después, mueve la IP flotante de la VM anterior a la nueva. El tráfico cambia en cuanto se asocia la IP. Si algo sale mal, devuelve la IP a la VM anterior.
 
 Esta guía supone una carga de trabajo de una sola VM (una VM de producción y una VM de staging). Para cargas de trabajo de varias VMs detrás de un balanceador de carga, consulta [Balanceadores de carga](/docs/api/load-balancers) — se aplica el mismo patrón, pero lo que intercambias son los pools de destino del balanceador.
 
@@ -36,7 +36,7 @@ Despliega tu aplicación en ella, ejecuta las migraciones de base de datos (si s
 
 ## 2 · Prueba green con smoke tests {#smoke}
 
-Haz peticiones directamente a la dirección propia de green, desde algún sitio que pueda llegar a ella: otra VM de la misma red, o cualquier sitio si green está en la red externa. `GET /api/v1/instance/{server_id}/interfaces/` lista las interfaces de una VM, una por red; el `.data[0]` de abajo es la primera.
+Haz peticiones directamente a la dirección propia de green, desde algún lugar que pueda llegar a ella: otra VM de la misma red, o cualquier lugar si green está en la red externa. `GET /api/v1/instance/{server_id}/interfaces/` lista las interfaces de una VM, una por red; el `.data[0]` de abajo es la primera.
 
 ```bash
 GREEN_IP=$(curl -s {{API_BASE_URL}}/api/v1/instance/$GREEN_ID/interfaces/ \
@@ -46,13 +46,13 @@ curl -H "Host: app.example.com" "http://$GREEN_IP/healthz"
 curl -H "Host: app.example.com" "http://$GREEN_IP/api/critical-endpoint"
 ```
 
-La cabecera `Host` te permite probar comportamientos que dependen del nombre de host canónico (p. ej. el enrutamiento, CORS o cualquier cosa con un certificado fijado) sin cambiar el DNS. Si tu servicio exige HTTPS y has fijado un certificado para `app.example.com`, configura el certificado en green con antelación.
+El encabezado `Host` te permite probar comportamientos que dependen del nombre de host canónico (p. ej. el enrutamiento, CORS o cualquier cosa con un certificado fijado) sin cambiar el DNS. Si tu servicio exige HTTPS y fijaste un certificado para `app.example.com`, configura el certificado en green con anticipación.
 
-Ejecuta cualquier otro test que lanzarías antes de promocionarla:
+Ejecuta cualquier otra prueba que harías antes de promoverla:
 
 - La suite completa de smoke tests
-- Comprobación de la conectividad con la base de datos (sobre todo si green está detrás de una configuración de connection pooler distinta)
-- Verificación de firmas de webhooks (si has rotado el secreto)
+- Verificación de la conectividad con la base de datos (sobre todo si green está detrás de una configuración de connection pooler distinta)
+- Verificación de firmas de webhooks (si rotaste el secreto)
 
 ## 3 · Mueve la IP flotante {#swing}
 
@@ -94,15 +94,15 @@ Lo que ocurre:
 - La IP flotante se asocia a `green`, y la IP empieza a servir desde green.
 - Las conexiones nuevas llegan a green. Un cliente con una conexión abierta a través de la IP flotante puede tener que volver a conectarse.
 
-Para la mayoría de las cargas de trabajo HTTP, esto es en la práctica un cambio sin downtime. A los usuarios con conexiones de larga duración (SSE, WebSocket) sus clientes los reconectan automáticamente.
+Para la mayoría de las cargas de trabajo HTTP, esto es en la práctica un cambio sin tiempo de inactividad. A los usuarios con conexiones de larga duración (SSE, WebSocket) sus clientes los reconectan automáticamente.
 
 ## 4 · Vigila green con tráfico {#watch}
 
 Sigue los logs de green, vigila las tasas de error y la gráfica de peticiones del panel. Aquí aparecen anomalías del tráfico real que los smoke tests no detectaron.
 
-La ventana en la que volver atrás sale barato son los primeros ~5 minutos. Pasado ese tiempo, blue está "ejecutando código antiguo sin tráfico" y lo estás pagando; querrás hacer una de estas dos cosas:
+La ventana en la que volver atrás sale barato son los primeros ~5 minutos. Pasado ese tiempo, blue está "ejecutando código anterior sin tráfico" y lo estás pagando; querrás hacer una de estas dos cosas:
 
-- Promocionar green y detener blue (el caso ideal)
+- Promover green y detener blue (el caso ideal)
 - Detener las dos y empezar de nuevo (poco habitual)
 
 ## 5 · Detén blue {#stop-blue}
@@ -116,11 +116,11 @@ curl -X POST {{API_BASE_URL}}/api/v1/instance/action \
   -d "{ \"servers\": [\"$BLUE_ID\"], \"cmd\": \"stop\" }"
 ```
 
-No la borres enseguida: una VM detenida puede volver a arrancar con `start` como rollback rápido. Eso sí, se sigue facturando, porque una VM se factura desde que se crea hasta que se borra. Cuando ya no necesites el rollback, bórrala con `"cmd": "delete"`.
+No la elimines enseguida: una VM detenida puede volver a arrancar con `start` como rollback rápido. Eso sí, se sigue facturando, porque una VM se factura desde que se crea hasta que se elimina. Cuando ya no necesites el rollback, elimínala con `"cmd": "delete"`.
 
 ## Cómo volver atrás {#rollback}
 
-Si green se comporta mal con tráfico, el rollback es simétrico. Vuelve a arrancar blue si la has detenido (`"cmd": "start"`) y, después, devuelve la IP a blue:
+Si green se comporta mal con tráfico, el rollback es simétrico. Vuelve a arrancar blue si la detuviste (`"cmd": "start"`) y, después, devuelve la IP a blue:
 
 ```bash
 BLUE_PORT_ID=$(curl -s {{API_BASE_URL}}/api/v1/instance/$BLUE_ID/interfaces/ \
@@ -153,7 +153,7 @@ El patrón que hace que blue/green funcione bien con cambios de esquema: **desac
 
 Cada cambio de esquema son dos PRs, separados por una semana:
 
-1. **PR de migración.** Una migración de esquema compatible hacia atrás. Tablas nuevas, columnas nuevas que admiten nulos, índices nuevos. El código antiguo sigue funcionando con el esquema nuevo. Despliégalo por los canales habituales (no hace falta blue/green — la compatibilidad hacia atrás significa que la migración se puede aplicar por separado sin riesgo).
+1. **PR de migración.** Una migración de esquema compatible hacia atrás. Tablas nuevas, columnas nuevas que admiten nulos, índices nuevos. El código anterior sigue funcionando con el esquema nuevo. Despliégalo por los canales habituales (no hace falta blue/green — la compatibilidad hacia atrás significa que la migración se puede aplicar por separado sin riesgo).
 2. **PR de código.** El código que usa el esquema nuevo. Despliégalo con blue/green.
 
 Cuando necesites eliminar una columna o cambiar un tipo, la secuencia es la inversa: el código deja de usar la columna → despliegas el código → la migración elimina la columna. Siempre dos PRs separados en el tiempo. Y entre uno y otro, siempre puedes parar sin riesgo.

@@ -1,8 +1,8 @@
 ---
 title: "Recibir reenvíos"
-description: "Cómo comprueba y trata tu servidor lo que Inboxes le reenvía: la firma y cómo verificarla, las cabeceras, las repeticiones, los reintentos y qué respuestas cuentan como entregadas."
+description: "Cómo revisa y procesa tu servidor lo que Inboxes le reenvía: la firma y cómo verificarla, los encabezados, las repeticiones, los reintentos y qué respuestas cuentan como entregadas."
 publishedAt: 2026-12-28
-updatedAt: 2026-12-28
+updatedAt: 2027-01-02
 kind: concept
 ---
 
@@ -10,7 +10,7 @@ kind: concept
 
 Un inbox con una URL de reenvío envía cada mensaje que guarda a tu propio servidor, como un `POST` con cuerpo JSON. Esta página es para el servidor que lo recibe: cómo distinguir un reenvío auténtico de uno falsificado, cómo detectar una repetición, cuándo se reintenta un reenvío y qué respuestas cuentan como entregadas.
 
-> **El reenvío todavía no está activado.** No está disponible en producción. Esta página describe lo que recibirá tu servidor cuando lo esté. Hoy nada de esto se puede probar con un inbox real.
+> **El reenvío todavía no está activado.** No está disponible en producción, así que esta página describe lo que recibirá tu servidor cuando lo esté. Hoy nada de esto se puede probar con un inbox real.
 
 ## Qué llega {#sent}
 
@@ -27,7 +27,7 @@ X-Inboxes-Inbox: inb_...
 { "id": "...", "type": "email.received", "created_at": "...", "data": { "from": "...", "to": "...", "subject": "...", "text": "...", "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass" }, "truncated": false } }
 ```
 
-| Cabecera | Qué contiene |
+| Encabezado | Qué contiene |
 | --- | --- |
 | `X-Inboxes-Timestamp` | El momento en que se firmó el reenvío, en segundos Unix. Forma parte de la firma. |
 | `X-Inboxes-Signature` | `sha256=` y un HMAC-SHA256 en hexadecimal, descrito [más abajo](#signature). |
@@ -36,22 +36,22 @@ X-Inboxes-Inbox: inb_...
 | `X-Inboxes-Inbox` | El id del inbox al que llegó. |
 | `X-Inboxes-Truncated` | `true`, solo cuando el texto se cortó para que cupiera. |
 
-Si el inbox tiene un pipeline, este puede cambiar el cuerpo, añadir cabeceras y omitir mensajes, pero nunca estas cabeceras: se ponen después del pipeline, sobre los bytes que realmente se envían.
+Si el inbox tiene un pipeline, este puede cambiar el cuerpo, agregar encabezados y omitir mensajes, pero nunca cambiar estos encabezados: se ponen después del pipeline, sobre los bytes que realmente se envían.
 
-## Comprobar la firma {#signature}
+## Verificar la firma {#signature}
 
-La firma demuestra que un reenvío viene de Inboxes y que nadie lo cambió por el camino. Compruébala antes de hacer nada con el cuerpo.
+La firma demuestra que un reenvío viene de Inboxes y que nadie lo cambió por el camino. Verifícala antes de hacer cualquier cosa con el cuerpo.
 
-El **secreto de firma** del inbox se crea la primera vez que el inbox recibe una URL de reenvío, se muestra una sola vez y se sustituye cuando pides uno nuevo. Empieza por `fwsec_`. Guárdalo en tu gestor de secretos, no en el código fuente: quien lo tenga puede falsificar reenvíos.
+El **secreto de firma** del inbox se crea la primera vez que el inbox recibe una URL de reenvío, se muestra una sola vez y se reemplaza cuando pides uno nuevo. Empieza por `fwsec_`. Guárdalo en tu almacén de secretos, no en el código fuente: quien lo tenga puede falsificar reenvíos.
 
 La firma se construye así:
 
 1. Toma la hora de `X-Inboxes-Timestamp`, como el texto que se envió.
 2. Une esa hora, un punto (`.`) y el cuerpo exactamente como llegó, byte a byte. Ese es el texto firmado: `<timestamp>.<body>`.
 3. Calcula el HMAC-SHA256 del texto firmado con el secreto de firma como clave, y escribe el resultado en hexadecimal en minúsculas.
-4. La cabecera contiene `sha256=` seguido de ese hexadecimal.
+4. El encabezado contiene `sha256=` seguido de ese hexadecimal.
 
-Por eso hay que comprobarla sobre el **cuerpo en bruto**, antes de analizar el JSON: un cuerpo que se ha analizado y vuelto a escribir no son los mismos bytes. Compara en tiempo constante y rechaza el reenvío cuando la hora de la cabecera difiera más de 5 minutos del reloj de tu servidor, para que una copia grabada no se pueda reenviar más tarde.
+Por eso hay que verificarla sobre el **cuerpo sin procesar**, antes de analizar el JSON: un cuerpo que se analizó y se volvió a escribir ya no tiene los mismos bytes. Compara en tiempo constante y rechaza el reenvío cuando la hora del encabezado difiera más de 5 minutos del reloj de tu servidor, para que una copia que alguien grabó no se pueda volver a enviar más tarde.
 
 ```python
 import hashlib
@@ -76,11 +76,11 @@ export function signatureOk(secret, body, timestamp, signature) {
 }
 ```
 
-Las dos devuelven `true` o `false`. Donde las llames, rechaza también una marca de tiempo que no sean segundos enteros dentro de 5 minutos de `time.time()` o `Date.now() / 1000`.
+Las dos devuelven `true` o `false`. Donde las llames, rechaza también una marca de tiempo que no venga en segundos enteros o que difiera más de 5 minutos de `time.time()` o `Date.now() / 1000`.
 
 ## El mismo reenvío puede llegar dos veces {#repeats}
 
-Los reenvíos se envían **al menos una vez**. Si tu servidor responde demasiado despacio, o la respuesta se pierde por el camino, el reenvío se envía otra vez, así que tu servidor puede verlo dos veces. Los intentos de un mismo reenvío llevan el mismo `X-Inboxes-Forward`. Guarda los ids que ya has tratado y, cuando vuelva uno, responde `200` y no hagas nada más.
+Los reenvíos se envían **al menos una vez**. Si tu servidor responde demasiado lento, o la respuesta se pierde por el camino, el reenvío se envía otra vez, así que tu servidor puede verlo dos veces. Los intentos de un mismo reenvío llevan el mismo `X-Inboxes-Forward`. Guarda los ids que ya procesaste y, cuando vuelva uno, responde `200` y no hagas nada más.
 
 Los reenvíos tampoco se mantienen en orden: uno que se reintenta puede llegarte después de uno de un mensaje que llegó más tarde.
 
@@ -92,7 +92,7 @@ Tu servidor tiene 10 segundos para responder, contados desde la conexión y otra
 | --- | --- |
 | Responde `2xx` | Entregado. |
 | Responde con una redirección (`3xx`) | Falla de inmediato y no se reintenta. La redirección no se sigue. Pon como URL de reenvío la dirección final. |
-| Responde `408`, `429` o `5xx`, no es alcanzable o agota el tiempo | Se reintenta, hasta los intentos del plan. |
+| Responde `408`, `429` o `5xx`, no se puede alcanzar o excede el tiempo de espera | Se reintenta, hasta agotar los intentos del plan. |
 | Responde con cualquier otro `4xx` | Falla de inmediato. Enviar el mismo reenvío otra vez no cambiaría un `400` ni un `404`. |
 
 Un `Retry-After` en un `408`, `429` o `5xx` que pida una espera más larga se respeta, hasta una hora.
@@ -101,19 +101,19 @@ Un `Retry-After` en un `408`, `429` o `5xx` que pida una espera más larga se re
 
 Un intento fallido se repite 30 segundos después, luego 2 minutos, 10 minutos y 30 minutos después de cada intento siguiente, hasta agotar los intentos del plan:
 
-| Plan | Intentos | Esperas entre ellos | El último intento llega unos |
+| Plan | Intentos | Esperas entre ellos | El último intento llega aproximadamente |
 | --- | --- | --- | --- |
 | Starter | 3 | 30 segundos, 2 minutos | 2½ minutos después del primero |
 | Pro | 5 | 30 segundos, 2 minutos, 10 minutos, 30 minutos | 43 minutos después del primero |
 | Custom | 5 | igual que Pro | 43 minutos después del primero |
 
-Free no tiene reenvío. Tras el último intento el reenvío queda fallido; el mensaje sigue en el inbox.
+Free no tiene reenvío. Después del último intento, el reenvío queda como fallido; el mensaje sigue en el inbox.
 
 ## Quién fija la dirección {#owner}
 
-Solo el **propietario** del workspace puede fijar o cambiar la URL de reenvío y guardar un pipeline. Quien pueda escribir en el inbox puede borrar la URL, quitar un pipeline o reanudar un inbox en pausa. Reanudar responde `409` `forward_url_changed` si la URL cambió entretanto; vuelve a leer el inbox y reintenta. El propietario recibe un correo en cada fijación, cambio y borrado, con solo el host. Quien no puede cambiar la dirección ve el host, nunca la URL completa.
+Solo el **propietario** del espacio de trabajo puede fijar o cambiar la URL de reenvío y guardar un pipeline. Cualquiera que pueda escribir en el inbox puede quitar la URL, quitar un pipeline o reanudar un inbox en pausa. Reanudar responde `409` `forward_url_changed` si la URL cambió mientras tanto; vuelve a leer el inbox y reintenta. El propietario recibe un correo cada vez que la URL se fija, se cambia o se quita, donde solo aparece el host. Quien no puede cambiar la dirección ve el host, nunca la URL completa.
 
-## Siguientes pasos {#next-steps}
+## Próximos pasos {#next-steps}
 
 - [Inboxes](/docs/product-inboxes) — qué es un inbox y qué guarda.
-- [Webhooks de la plataforma](/docs/webhooks) — el mismo tipo de firma, con otros nombres de cabecera.
+- [Webhooks de la plataforma](/docs/webhooks) — el mismo tipo de firma, con otros nombres de encabezado.

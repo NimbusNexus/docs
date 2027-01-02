@@ -2,13 +2,13 @@
 title: "Inicio rápido"
 description: "Genera una clave de API, consulta tus opciones y crea tu primera VM."
 publishedAt: 2026-05-19
-updatedAt: 2026-11-04
+updatedAt: 2027-01-02
 kind: quickstart
 ---
 
 # Inicio rápido
 
-Esta guía te lleva de una cuenta con la sesión iniciada en el panel a una máquina virtual en ejecución en unas pocas llamadas a la API. Todo lo que hagas aquí es reversible: borra la VM cuando termines. Una VM se factura desde que se crea hasta que se borra, así que no la dejes en ejecución por descuido; en [Datos de precios](/docs/api/pricing-data) están los precios.
+Esta guía te lleva de una cuenta con la sesión iniciada en el panel a una máquina virtual en ejecución en unas pocas llamadas a la API. Todo lo que hagas aquí es reversible: elimina la VM cuando termines. Una VM se factura desde que se crea hasta que se elimina, así que no la dejes en ejecución por descuido; en [Datos de precios](/docs/api/pricing-data) están los precios.
 
 ## Antes de empezar {#prereqs}
 
@@ -30,11 +30,11 @@ Expórtala como variable de entorno para que los ejemplos de abajo puedan usarla
 export NIMBUS_KEY="<your-api-key>"
 ```
 
-Envíala en la cabecera `X-API-Key` en cada llamada. Las claves de API tienen el alcance de un único proyecto. El proyecto por defecto que se crea con tu cuenta te sirve por ahora. [Autenticación](/docs/authentication#scopes) explica las claves limitadas a las llamadas que necesitan.
+Envíala en el encabezado `X-API-Key` en cada llamada. Las claves de API tienen el alcance de un único proyecto. El proyecto predeterminado que se crea con tu cuenta te sirve por ahora. [Autenticación](/docs/authentication#scopes) explica las claves limitadas a las llamadas que necesitan.
 
 ## 2 · Consulta tus opciones {#region}
 
-Hoy, NimbusNexus opera en una sola región, en Fráncfort (Alemania), así que no hay ninguna región que elegir; en [Regiones](/docs/api/regions) están los detalles. Pregúntale a la API qué puedes crear allí:
+Hoy, NimbusNexus opera en una sola región, en Frankfurt (Alemania), así que no hay ninguna región que elegir; en [Regiones](/docs/api/regions) están los detalles. Pregúntale a la API qué puedes crear allí:
 
 ```bash
 curl -s {{API_BASE_URL}}/api/v1/instance/artifacts \
@@ -121,15 +121,15 @@ curl -s {{API_BASE_URL}}/api/v1/instance/ \
 }
 ```
 
-Haz polling de vez en cuando hasta que `status` sea `ACTIVE`. Si es `ERROR`, `fault` indica qué ha fallado. Guarda el id:
+Consulta el estado de vez en cuando hasta que `status` sea `ACTIVE`. Si es `ERROR`, `fault` indica qué falló. Guarda el id:
 
 ```bash
 export VM_ID="<vm-id>"
 ```
 
-## Lo que has hecho {#summary}
+## Lo que hiciste {#summary}
 
-Has creado una clave de API, has consultado tus opciones y has provisionado una máquina virtual real. Muchos recursos funcionan igual: una llamada a `artifacts` lista tus opciones, `POST` crea y `GET` lee. El borrado varía según el recurso, así que consulta su página de referencia. La clave de API y la cabecera son las mismas en todo `{{API_HOST}}`.
+Creaste una clave de API, consultaste tus opciones y aprovisionaste una máquina virtual real. Muchos recursos funcionan igual: una llamada a `artifacts` lista tus opciones, `POST` crea y `GET` lee. La eliminación varía según el recurso, así que consulta su página de referencia. La clave de API y el encabezado son los mismos en todo `{{API_HOST}}`.
 
 ## Próximos pasos {#next-steps}
 
@@ -139,7 +139,7 @@ Has creado una clave de API, has consultado tus opciones y has provisionado una 
 - Lee las **convenciones** para conocer los patrones que sigue la API — paginación, formatos de error, trabajo que termina después de la respuesta.
 - Prueba el **explorador interactivo de la API** en [{{API_HOST}}/docs/external]({{API_BASE_URL}}/docs/external) — es una instancia de Swagger UI conectada a la API real; "Try it out" hace llamadas reales contra tu cuenta.
 
-Cuando termines, borra la VM para que dejemos de facturarte. Su volumen de arranque se borra con ella:
+Cuando termines, elimina la VM para que dejemos de facturarte. Su volumen de arranque se elimina con ella:
 
 ```bash
 curl -X POST {{API_BASE_URL}}/api/v1/instance/action \

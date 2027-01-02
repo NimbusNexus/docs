@@ -1,8 +1,8 @@
 ---
 title: "Subredes"
-description: "Bloques de direcciones IP obtenidos de una red. Cada subred tiene su propio CIDR, gateway y política de DHCP."
+description: "Bloques de direcciones IP obtenidos de una red. Cada subred tiene su propio CIDR, su propia puerta de enlace y su propia política de DHCP."
 publishedAt: 2026-05-20
-updatedAt: 2026-11-03
+updatedAt: 2027-01-02
 kind: reference
 ---
 
@@ -24,20 +24,20 @@ Eliges el CIDR al crear la subred. Tamaños típicos:
 
 No todas las direcciones del bloque son para las VMs: los puertos toman las suyas de los `allocation_pools` de la subred.
 
-El CIDR de una subred es fijo una vez creada. `PUT /api/v1/subnet/{subnet_id}` cambia su `name`, sus `dns_nameservers`, sus `allocation_pools`, su `gateway_ip` y su `enable_dhcp`, pero no su tamaño; para tener más direcciones, añade otra subred a la red. **No puedes** reducir una subred sin recrearla; habría que renumerar las IPs de las VMs existentes.
+El CIDR de una subred es fijo una vez creada. `PUT /api/v1/subnet/{subnet_id}` cambia su `name`, sus `dns_nameservers`, sus `allocation_pools`, su `gateway_ip` y su `enable_dhcp`, pero no su tamaño; para tener más direcciones, agrega otra subred a la red. **No puedes** reducir una subred sin recrearla; habría que renumerar las IPs de las VMs existentes.
 
-## Comportamiento de DHCP, SLAAC y el gateway {#dhcp}
+## Comportamiento de DHCP, SLAAC y la puerta de enlace {#dhcp}
 
-- **Las subredes IPv4** usan DHCP por defecto. Cada VM recibe una dirección fija del rango disponible de la subred. Puedes reservar de antemano IPs concretas con el endpoint de puertos cuando necesites una dirección estable (p. ej. para un backend de un LB en el DNS).
+- **Las subredes IPv4** usan DHCP de forma predeterminada. Cada VM recibe una dirección fija del rango disponible de la subred. Puedes reservar de antemano IPs específicas con el endpoint de puertos cuando necesites una dirección estable (p. ej. para un backend de un LB en el DNS).
 - **Las subredes IPv6** reciben los mismos campos que las IPv4, con `ip_version: 6`. No hay ningún campo para elegir entre SLAAC y DHCPv6.
-- **El gateway** se configura por subred. En las subredes de tenant que necesitan acceso a internet, el gateway apunta al [router](/docs/api/routers) conectado a la subred.
+- **La puerta de enlace** se configura por subred. En las subredes de tenant que necesitan acceso a internet, la puerta de enlace apunta al [enrutador](/docs/api/routers) conectado a la subred.
 
 ## Varias subredes por red {#multiple}
 
-Puedes conectar varias subredes a una misma red. Así es como se monta un dual-stack IPv4 + IPv6: una subred v4 y una subred v6 en la misma red.
+Puedes conectar varias subredes a una misma red. Así es como se configura un dual-stack IPv4 + IPv6: una subred v4 y una subred v6 en la misma red.
 
 ## Próximos pasos {#next-steps}
 
-- [Redes](/docs/api/networks) — el padre de las subredes.
-- [Routers](/docs/api/routers) — a qué conectar una subred de tenant para que pueda llegar a internet.
+- [Redes](/docs/api/networks) — el recurso padre de las subredes.
+- [Enrutadores](/docs/api/routers) — a qué conectar una subred de tenant para que pueda llegar a internet.
 - [Máquinas virtuales](/docs/api/vms) — las VMs se conectan a las redes a través de puertos.

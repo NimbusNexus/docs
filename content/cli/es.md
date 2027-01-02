@@ -2,7 +2,7 @@
 title: "CLI"
 description: "nimbus — la interfaz de línea de comandos de la API REST de NimbusNexus."
 publishedAt: 2026-05-20
-updatedAt: 2026-05-20
+updatedAt: 2027-01-02
 kind: cli
 ---
 
@@ -86,7 +86,7 @@ nimbus vms list --output jsonl | jq -r '.id'
 nimbus vms list --output ids
 ```
 
-`--output json` devuelve la respuesta de la API en bruto. `--output ids` es un atajo para el patrón habitual de "dame los IDs para pasarlos a otro comando".
+`--output json` devuelve la respuesta de la API sin procesar. `--output ids` es un atajo para el patrón habitual de "dame los IDs para pasarlos a otro comando".
 
 ## Configuración + perfiles {#config}
 
@@ -135,7 +135,7 @@ nimbus vms list --output ids --filter "state=stopped" | nimbus vms delete --stdi
 nimbus audit-logs tail --project my-project
 ```
 
-`wait` se bloquea hasta que un recurso llega al estado pedido (o se agota el tiempo de espera). `--stdin` lee IDs de stdin. `--yes` se salta las preguntas de confirmación (úsalo solo en scripts en los que estés seguro).
+`wait` se bloquea hasta que un recurso llega al estado pedido (o se agota el tiempo de espera). `--stdin` lee IDs de stdin. `--yes` omite las preguntas de confirmación (úsalo solo en scripts en los que estés seguro).
 
 ## Autocompletado del shell {#completion}
 
@@ -157,7 +157,7 @@ El autocompletado cubre los IDs de recursos (los completa a partir de las llamad
 
 ## Estado actual {#status}
 
-La CLI se está construyendo sobre el SDK de Go, pero todavía no se ha publicado. Mientras esperas:
+La CLI se está construyendo sobre el SDK de Go, pero todavía no está publicada. Mientras esperas:
 
 - Usa directamente la API REST. Cada comando de la CLI corresponde 1:1 a una llamada a la API.
 - La forma que describe esta página es el diseño de la API con el que nos comprometemos.
@@ -167,4 +167,4 @@ La CLI se está construyendo sobre el SDK de Go, pero todavía no se ha publicad
 
 - [Autenticación](/docs/authentication) — lo que hace `auth login` por debajo.
 - [SDK de Go](/docs/sdks/go) — el SDK sobre el que se construye la CLI.
-- [Webhooks de la plataforma](/docs/webhooks) — `nimbus webhooks endpoints` los gestiona desde la línea de comandos.
+- [Webhooks de la plataforma](/docs/webhooks) — `nimbus webhooks endpoints` los administra desde la línea de comandos.

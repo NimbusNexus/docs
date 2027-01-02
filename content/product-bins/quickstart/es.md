@@ -2,7 +2,7 @@
 title: "Inicio rápido de Request Bins"
 description: "Crea un bin, envíale una petición con curl y lee lo que registró — primero en la consola y después por la API."
 publishedAt: 2026-10-22
-updatedAt: 2026-10-30
+updatedAt: 2027-01-02
 kind: quickstart
 ---
 
@@ -17,7 +17,7 @@ De cero a una petición registrada en un par de minutos. Vas a crear un bin, env
 
 ## 1. Crea un bin {#create}
 
-En la consola, elige **Create a bin** (**New bin** cuando ya tengas uno). La etiqueta es opcional y los emisores nunca la ven. **Lifetime** parte del valor por defecto de tu plan, 24 horas en Free y hasta que se borre en los planes de pago; puedes elegir una vida útil más corta, o escribir la tuya con **Custom…**, hasta la más larga que permite tu plan. No se puede cambiar después. Elige **Create bin**.
+En la consola, elige **Create a bin** (**New bin** cuando ya tengas uno). La etiqueta es opcional y los emisores nunca la ven. **Lifetime** parte del valor predeterminado de tu plan, 24 horas en Free y hasta que se elimine en los planes de pago; puedes elegir una vida útil más corta, o escribir la tuya con **Custom…**, hasta la más larga que permite tu plan. No se puede cambiar después. Elige **Create bin**.
 
 Se abre la página del bin. Arriba están su **Bin URL**, como `https://nnbin.net/b/k7xq2mbn9tfa`, y un comando **Try it**, cada uno con un botón para copiarlo.
 
@@ -37,7 +37,7 @@ curl -X POST "https://nnbin.net/b/k7xq2mbn9tfa/orders?source=quickstart" \
 
 Esa respuesta es la misma para todas las peticiones a la URL de un bin, se registren o no, así que no le dice nada al emisor sobre tu bin. Lo que llegó es lo que muestra la consola.
 
-Funciona cualquier método, ruta, cabecera o cuerpo. En un uso real, pon la URL del bin dondequiera que una aplicación, la configuración de webhooks de un proveedor, un script o un job de CI espere una URL, y deja que envíe.
+Funciona cualquier método, ruta, encabezado o cuerpo. En un uso real, pon la URL del bin dondequiera que una aplicación, la configuración de webhooks de un proveedor, un script o un job de CI espere una URL, y deja que envíe.
 
 ## 3. Mírala en la consola {#console}
 
@@ -45,7 +45,7 @@ De vuelta en la página del bin, la petición aparece arriba de la lista en poco
 
 - el método y la ruta después del slug: `POST /orders`;
 - la query, decodificada: `source=quickstart`;
-- las cabeceras, en orden de llegada;
+- los encabezados, en orden de llegada;
 - el cuerpo, formateado como JSON, con el texto en bruto a un clic;
 - la dirección de origen, su tamaño y cuándo llegó.
 
@@ -86,7 +86,7 @@ Aquí la respuesta está recortada; [el objeto bin](/docs/product-bins/reference
 - **`url`** es lo que le das a un emisor.
 - **`id`** es lo que usan todas las llamadas posteriores. Guárdalo.
 
-`expires_at` es `null` porque en un plan de pago un bin vive hasta que lo borras; en Free es 24 horas después de `created_at`. Free permite un bin a la vez, así que ahí esta llamada responde `402` `quota_exceeded` mientras exista el bin del paso 1. En ese caso, busca ese bin por su URL, con `GET /v1/bins?url=https://nnbin.net/b/k7xq2mbn9tfa`.
+`expires_at` es `null` porque en un plan de pago un bin vive hasta que lo eliminas; en Free es 24 horas después de `created_at`. Free permite un bin a la vez, así que ahí esta llamada responde `402` `quota_exceeded` mientras exista el bin del paso 1. En ese caso, busca ese bin por su URL, con `GET /v1/bins?url=https://nnbin.net/b/k7xq2mbn9tfa`.
 
 Envía al nuevo bin la petición del paso 2, con su propia URL, y luego lista lo que registró:
 
@@ -118,9 +118,9 @@ curl https://bins.nimbusnexus.net/v1/bins/bin_3f9a1c7e5b2d8f4a6c0e9b17/requests 
 }
 ```
 
-La petición más reciente va primero. Su `expires_at` indica cuándo se borrará: aquí, 7 días después, la retención de Starter.
+La petición más reciente va primero. Su `expires_at` indica cuándo se eliminará: aquí, 7 días después, la retención de Starter.
 
-Para leer una petición completa, con su query, sus cabeceras y su cuerpo:
+Para leer una petición completa, con su query, sus encabezados y su cuerpo:
 
 ```bash
 curl https://bins.nimbusnexus.net/v1/requests/req_8d2e6b1f4a9c3e7d5b0f2a61 \
@@ -167,20 +167,20 @@ curl -G https://bins.nimbusnexus.net/v1/bins/bin_3f9a1c7e5b2d8f4a6c0e9b17/reques
   -H "Authorization: Bearer $BINS_API_KEY"
 ```
 
-`-G` con `--data-urlencode` pone `since` codificado en la query, así que un desfase horario como `+00:00` llega intacto. Una petición enviada de nuevo es una fila nueva e independiente, así que también vuelve en esta lista, con su propio `id` y su propio `received_at`.
+`-G` con `--data-urlencode` pone `since` codificado en la query, así que un desfase horario como `+00:00` llega intacto. Una petición enviada de nuevo es una fila nueva e independiente, así que también aparece en esta lista, con su propio `id` y su propio `received_at`.
 
-No hagas polling un número fijo de veces para comprobar después la última respuesta. Comprueba que la petición *aparece*, con un timeout, o un emisor lento parecerá uno que nunca envió nada.
+No hagas polling un número fijo de veces para validar después la última respuesta. Verifica que la petición *aparece*, con un timeout, o un emisor lento parecerá uno que nunca envió nada.
 
 ## Limpieza {#cleanup}
 
-En un plan de pago, un bin vive hasta que lo borras, salvo que lo hayas creado con `expires_in_minutes`, y todos los planes limitan cuántos bins puedes tener a la vez, así que bórralo cuando termines:
+En un plan de pago, un bin vive hasta que lo eliminas, a menos que lo hayas creado con `expires_in_minutes`, y todos los planes limitan cuántos bins puedes tener a la vez, así que elimínalo cuando termines:
 
 ```bash
 curl -X DELETE https://bins.nimbusnexus.net/v1/bins/bin_3f9a1c7e5b2d8f4a6c0e9b17 \
   -H "Authorization: Bearer $BINS_API_KEY"
 ```
 
-Borrar es **permanente**: la URL deja de registrar al instante, lo que registró el bin se borra y su slug nunca se vuelve a emitir, ni para ti ni para nadie. Los emisores siguen recibiendo `200` de ella. Para dejar de registrar durante un tiempo, haz `PATCH` del bin con `{"status": "disabled"}`, y más adelante vuelve a `{"status": "enabled"}`. Para conservar el bin y borrar lo que contiene, vacíalo con `DELETE /v1/bins/{id}/requests`. En la consola, las tres opciones están en el menú ⋯ de la página del bin: **Delete bin…**, **Disable** y **Empty bin…**. En Free, un bin caduca a más tardar 24 horas después de crearse, y eso lo termina igual que borrarlo.
+Eliminar es **permanente**: la URL deja de registrar al instante, lo que registró el bin se elimina y su slug nunca se vuelve a emitir, ni para ti ni para nadie. Los emisores siguen recibiendo `200` de ella. Para dejar de registrar durante un tiempo, haz `PATCH` del bin con `{"status": "disabled"}`, y más adelante vuelve a `{"status": "enabled"}`. Para conservar el bin y eliminar lo que contiene, vacíalo con `DELETE /v1/bins/{id}/requests`. En la consola, las tres opciones están en el menú ⋯ de la página del bin: **Delete bin…**, **Disable** y **Empty bin…**. En Free, un bin expira a más tardar 24 horas después de crearse, y así termina igual que si lo eliminaras.
 
 ## Próximos pasos {#next-steps}
 

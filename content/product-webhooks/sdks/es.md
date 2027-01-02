@@ -1,20 +1,20 @@
 ---
 title: "SDKs de Webhooks"
-description: "Clientes tipados para Python, TypeScript y Go — verifica los webhooks entrantes, publica eventos y gestiona endpoints desde tu código."
+description: "Clientes tipados para Python, TypeScript y Go — verifica los webhooks entrantes, publica eventos y administra endpoints desde tu código."
 publishedAt: 2026-08-05
-updatedAt: 2026-10-20
+updatedAt: 2027-01-02
 kind: sdk
 ---
 
 # SDKs de Webhooks
 
-> **Estado: publicado.** Python, TypeScript y Go están en sus registros públicos en la versión {{WEBHOOKS_SDK_VERSION}}. Java y PHP están escritos y probados, pero todavía no se han publicado — consulta [el estado actual](#status).
+> **Estado: publicado.** Python, TypeScript y Go están en sus registros públicos en la versión {{WEBHOOKS_SDK_VERSION}}. Java y PHP están escritos y probados, pero todavía no están publicados — consulta [el estado actual](#status).
 
 Clientes oficiales de [NimbusNexus Webhooks](/docs/product-webhooks). Todos cubren las mismas cuatro tareas, así que un equipo que usa dos lenguajes obtiene el mismo comportamiento en ambos. Elige un lenguaje en la parte superior de la página y todos los ejemplos lo seguirán; [Configura un SDK](/docs/setup/sdk) es la versión corta de la instalación, la autenticación y una primera llamada.
 
 > **Estos son los clientes de Webhooks.** Los SDKs de Infraestructura (VMs, almacenamiento, red) todavía no están disponibles; llama a esa API [por REST](/docs/setup/rest). Los ejemplos de Go importan el paquete con el alias `nnwh` para que se vea de dónde viene.
 
-La pieza más valiosa es `verify`. La comprobación de firmas es crítica para la seguridad, es fácil implementarla con errores sutiles y esos errores pasan todos los tests funcionales — los SDKs implementan [el contrato completo](/docs/product-webhooks/signatures), incluidas la comparación en tiempo constante y la ventana de replay.
+La pieza más valiosa es `verify`. La verificación de firmas es crítica para la seguridad, es fácil implementarla con errores sutiles y esos errores pasan todas las pruebas funcionales — los SDKs implementan [el contrato completo](/docs/product-webhooks/signatures), incluidas la comparación en tiempo constante y la ventana de replay.
 
 ## Instalación {#install}
 
@@ -64,13 +64,13 @@ ok := nnwh.Verify(secret, body, r.Header.Get("X-Webhook-Signature"),
     &nnwh.VerifyOptions{Timestamp: &ts})
 ```
 
-Pasa siempre el timestamp. Si lo omites, la firma se calcula solo sobre el cuerpo, lo que nunca coincide con lo que enviamos — así que la verificación falla para *todo*, no solo para los replays. Si `verify` devuelve false para entregas que crees auténticas, lo primero que debes comprobar es si falta el timestamp.
+Pasa siempre el timestamp. Si lo omites, la firma se calcula solo sobre el cuerpo, lo que nunca coincide con lo que enviamos — así que la verificación falla para *todo*, no solo para los replays. Si `verify` devuelve false para entregas que crees auténticas, lo primero que debes revisar es si falta el timestamp.
 
 ## Publica un evento {#publish}
 
-Para *productores*. Los fallos transitorios — errores de conexión, `429`, `5xx` — se reintentan con backoff, y un `429` respeta `Retry-After`. Los demás `4xx` lanzan una excepción.
+Para *productores*. Las fallas transitorias — errores de conexión, `429`, `5xx` — se reintentan con backoff, y un `429` respeta `Retry-After`. Los demás `4xx` lanzan una excepción.
 
-La clave se emite en tu consola de la cuenta de NimbusNexus — consulta [Cómo obtener acceso](/docs/product-webhooks#access). Una clave `whsk_…` de antes del cambio se rechaza como credencial no reconocida, y ningún SDK comprueba el formato de la clave, así que el fallo aparece como un `403` `invalid_credential` de la API y no como un error al construir el cliente.
+La clave se emite en la consola de tu cuenta de NimbusNexus — consulta [Cómo obtener acceso](/docs/product-webhooks#access). Una clave `whsk_…` de antes del cambio se rechaza como credencial no reconocida, y ningún SDK verifica el formato de la clave, así que la falla aparece como un `403` `invalid_credential` de la API y no como un error al construir el cliente.
 
 ```python
 from nn_webhooks import Client, WebhooksAPIError
@@ -108,7 +108,7 @@ event, err := client.Publish(ctx, "order.created",
 
 ## Buffer duradero {#outbox}
 
-`publish()` es síncrono — si la API no está accesible, lanza una excepción y el evento se pierde. El outbox de escritura previa desacopla ambas cosas: `enqueue()` guarda en un almacén y vuelve de inmediato sin ninguna llamada de red, y `drain()` envía lo pendiente más tarde.
+`publish()` es síncrono — si la API no está accesible, lanza una excepción y el evento se pierde. El outbox de escritura previa desacopla ambas cosas: `enqueue()` guarda en un almacén y regresa de inmediato sin ninguna llamada de red, y `drain()` envía lo pendiente más tarde.
 
 ```python
 from nn_webhooks import Client, SQLiteStore
@@ -125,7 +125,7 @@ wh.enqueue("order.created", {"order_id": "ord_123"})   # returns at once, no net
 wh.close()                                     # at shutdown; also stops the drainer
 ```
 
-Cada envío lleva `Idempotency-Key = record.id`, así que volver a vaciar tras una caída nunca publica dos veces. Un registro que sigue fallando se reintenta con backoff exponencial con tope hasta `max_attempts` (10 por defecto), y después se marca como muerto y se pasa a un callback `on_dead` opcional.
+Cada envío lleva `Idempotency-Key = record.id`, así que volver a vaciar después de una caída nunca publica dos veces. Un registro que sigue fallando se reintenta con backoff exponencial con tope hasta `max_attempts` (10 de forma predeterminada), y después se marca como muerto y se pasa a un callback `on_dead` opcional.
 
 | Almacén | Duradero | Dependencia adicional |
 |---|---|---|
@@ -137,7 +137,7 @@ Cada envío lleva `Idempotency-Key = record.id`, así que volver a vaciar tras u
 
 Ningún almacén necesita una dependencia más allá del propio SDK — la única dependencia de ejecución de Python es `httpx` — y los almacenes de Redis y Postgres importan su controlador de forma diferida, solo cuando se construyen.
 
-## Gestiona endpoints {#manage}
+## Administra endpoints {#manage}
 
 El mismo cliente envuelve el plano de control, con una clave de alcance admin:
 
@@ -158,22 +158,22 @@ for d in wh.list_deliveries(status="dead")["items"]:   # drain the dead-letter q
     wh.redeliver(d["id"])
 ```
 
-Los métodos de listado devuelven `{"items": [...], "next_offset": int | None}`; los de borrado no devuelven nada con un `204`.
+Los métodos de listado devuelven `{"items": [...], "next_offset": int | None}`; los de eliminación no devuelven nada con un `204`.
 
-`update_endpoint` no puede cambiar las suscripciones, porque webhookd las ignora en un PATCH: `replace_subscriptions` (`replaceSubscriptions` en TypeScript, `ReplaceSubscriptions` en Go) fija la lista completa de una vez, y una lista vacía da de baja el endpoint de todo.
+`update_endpoint` no puede cambiar las suscripciones, porque webhookd las ignora en un PATCH: `replace_subscriptions` (`replaceSubscriptions` en TypeScript, `ReplaceSubscriptions` en Go) fija la lista completa de una vez, y una lista vacía cancela todas las suscripciones del endpoint.
 
 Los métodos de gestión de claves — `create_api_key`/`revoke_api_key` en Python, `createApiKey`/`revokeApiKey` en TypeScript, Java y PHP, `CreateAPIKey`/`RevokeAPIKey` en Go — siguen en el cliente, pero las rutas `/v1/api-keys` a las que llaman se eliminaron, así que llamar a uno ahora falla con un `404`; emite las claves en la consola de la cuenta.
 
 ## Cómo apuntar a un proyecto {#projects}
 
-Un proyecto se identifica por su id (`prj_3f9a…`) — no hay slug ni nombre corto. Deja `project_id` sin definir para apuntar al proyecto por defecto del workspace, que es lo que siempre quiere un workspace con un solo proyecto:
+Un proyecto se identifica por su id (`prj_3f9a…`) — no hay slug ni nombre corto. Deja `project_id` sin definir para apuntar al proyecto predeterminado del espacio de trabajo, que es lo que siempre quiere un espacio de trabajo con un solo proyecto:
 
 ```python
 wh.publish("order.created", {...})                          # default project
 wh.publish("order.created", {...}, project_id="prj_3f9a…")  # a specific one
 ```
 
-Solo el servidor puede resolver "el proyecto por defecto", así que omitir el campo es la forma de pedirlo. Pasar una cadena inventada — `"default"`, o el nombre visible de un proyecto — da un `404`. El id real aparece en cualquier respuesta, o se obtiene con `GET /v1/projects`.
+Solo el servidor puede resolver "el proyecto predeterminado", así que omitir el campo es la forma de pedirlo. Pasar una cadena inventada — `"default"`, o el nombre visible de un proyecto — da un `404`. El id real aparece en cualquier respuesta, o se obtiene con `GET /v1/projects`.
 
 ## Cómo mantenemos fieles los SDKs {#contract}
 

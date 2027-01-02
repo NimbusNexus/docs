@@ -1,16 +1,16 @@
 ---
-title: "Monitoriza una flota de VMs"
+title: "Monitorea una flota de VMs"
 description: "Scraping con Prometheus y node_exporter, y las alertas que importan."
 publishedAt: 2026-05-20
-updatedAt: 2026-11-04
+updatedAt: 2027-01-02
 kind: guide
 ---
 
-# Monitoriza una flota de VMs
+# Monitorea una flota de VMs
 
-Una flota pequeña de VMs (menos de ~50 VMs) no suele necesitar un servicio de monitorización de pago. Ejecuta Prometheus + Grafana en una de las VMs, haz scraping de `node_exporter` en cada una y emite una métrica por cada dimensión que importe. Esta guía recorre la configuración de principio a fin.
+Una flota pequeña de VMs (menos de ~50 VMs) no suele necesitar un servicio de monitoreo de pago. Ejecuta Prometheus + Grafana en una de las VMs, haz scraping de `node_exporter` en cada una y emite una métrica por cada dimensión que importe. Esta guía recorre la configuración de principio a fin.
 
-Con flotas más grandes (~50+ VMs, o multirregión), el Prometheus autoalojado se te quedará pequeño y querrás un servicio gestionado (Grafana Cloud, Datadog) o una configuración de Prometheus con sharding. El enfoque de abajo escala bien hasta ese punto.
+Con flotas más grandes (~50+ VMs, o multirregión), el Prometheus autoalojado se te quedará pequeño y querrás un servicio administrado (Grafana Cloud, Datadog) o una configuración de Prometheus con sharding. El enfoque de abajo escala bien hasta ese punto.
 
 ## Lo que vas a configurar {#overview}
 
@@ -23,7 +23,7 @@ Lo que cuesta: las VMs de Prometheus + Grafana (una vCPU y 2 GB de RAM cada una,
 
 ## 1 · Levanta la VM de Prometheus {#prometheus}
 
-[Inicio rápido](/docs/quickstart#region) muestra de dónde salen la imagen, la red, el grupo de seguridad y los valores de `spec`. `sshs` indica una [clave SSH](/docs/api/ssh-keys) que hayas registrado.
+El [Inicio rápido](/docs/quickstart#region) muestra de dónde salen la imagen, la red, el grupo de seguridad y los valores de `spec`. `sshs` indica una [clave SSH](/docs/api/ssh-keys) que hayas registrado.
 
 ```bash
 export SSH_KEY_NAME="<ssh-key-name>"
@@ -54,11 +54,11 @@ Conéctate por SSH e instala Prometheus:
 sudo apt update && sudo apt install -y prometheus
 ```
 
-La configuración por defecto de `/etc/prometheus/prometheus.yml` hace scraping del propio Prometheus. A continuación lo apuntaremos a nuestra flota.
+La configuración predeterminada de `/etc/prometheus/prometheus.yml` hace scraping del propio Prometheus. A continuación lo apuntaremos a nuestra flota.
 
 ## 2 · Instala node_exporter en todas las VMs de la flota {#node-exporter}
 
-`node_exporter` es el recolector de métricas de referencia para Linux — CPU, RAM, disco, red, carga media. Escucha en el puerto 9100 por defecto.
+`node_exporter` es el recolector de métricas de referencia para Linux — CPU, RAM, disco, red, carga promedio. Escucha en el puerto 9100 de forma predeterminada.
 
 ```bash
 # On every fleet VM
@@ -66,7 +66,7 @@ sudo apt install -y prometheus-node-exporter
 sudo systemctl enable --now prometheus-node-exporter
 ```
 
-Para una flota de más de unas pocas VMs, usa una [imagen de VM](/docs/api/vm-images) que ya incluya node_exporter, o ejecuta un script puntual de Ansible / cloud-init en el arranque. Entrar a mano por SSH en 20 VMs no es la solución a largo plazo.
+Para una flota de más de unas pocas VMs, usa una [imagen de VM](/docs/api/vm-images) que ya incluya node_exporter, o ejecuta un script de Ansible / cloud-init una sola vez en el arranque. Entrar manualmente por SSH a 20 VMs no es la solución a largo plazo.
 
 Un grupo de seguridad no deja entrar nada hasta que digas lo contrario, así que ponle al grupo de la flota una regla que abra TCP 9100 al grupo de la VM de Prometheus ([Grupos de seguridad](/docs/api/security-groups)).
 
@@ -88,7 +88,7 @@ scrape_configs:
           # … one entry per VM
 ```
 
-Para flotas dinámicas (autoescalado, aprovisionamiento frecuente), genera la lista en lugar de escribirla a mano: `GET /api/v1/instance/` devuelve todas las VMs con sus direcciones en `nics`, y el `file_sd_configs` de Prometheus lee los destinos de un archivo que tú reescribes. La API no tiene ninguna ruta pensada para el descubrimiento de servicios de Prometheus.
+Para flotas dinámicas (escalamiento automático, aprovisionamiento frecuente), genera la lista en lugar de escribirla a mano: `GET /api/v1/instance/` devuelve todas las VMs con sus direcciones en `nics`, y el `file_sd_configs` de Prometheus lee los destinos de un archivo que tú reescribes. La API no tiene ninguna ruta pensada para el descubrimiento de servicios de Prometheus.
 
 Recarga Prometheus:
 
@@ -127,7 +127,7 @@ sudo apt install -y grafana
 sudo systemctl enable --now grafana-server
 ```
 
-Abre el puerto 3000 a tu propia IP en el grupo de seguridad de la VM de Grafana y ve a `http://<grafana-vm-ip>:3000` en el navegador. El login por defecto es `admin/admin` (cámbialo de inmediato). Añade Prometheus como fuente de datos apuntando a la IP interna de la VM de Prometheus, puerto 9090.
+Abre el puerto 3000 a tu propia IP en el grupo de seguridad de la VM de Grafana y ve a `http://<grafana-vm-ip>:3000` en el navegador. El usuario y la contraseña predeterminados son `admin/admin` (cámbialos de inmediato). Agrega Prometheus como fuente de datos apuntando a la IP interna de la VM de Prometheus, puerto 9090.
 
 Para los dashboards: importa el dashboard con id `1860` ("Node Exporter Full") de la biblioteca de Grafana. Cubre todas las métricas que emite `node_exporter`, desglosadas por instancia y agregadas.
 
@@ -191,13 +191,13 @@ groups:
 Por qué estas seis:
 
 - **VMDown** — la alerta más barata y más útil. Partición de red, kernel panic, caída de qemu; quieres enterarte.
-- **HighCPU** — sostenida, no picos. El `for:` de 10 minutos filtra "una consulta se ha disparado" sin perderse "estamos al límite".
-- **HighMemory** — la presión de memoria precede a las terminaciones por OOM. Detéctala con 10 minutos de antelación.
-- **DiskAlmostFull** — disco lleno = servicio caído. El 85 % es el umbral adecuado para avisar a la guardia, porque pasar del 85 % al 100 % puede llevar minutos durante un pico de logs.
-- **DiskFillingFast** — detecta el caso del "pico de logs" antes de que salte el umbral. Usa `predict_linear` de Prometheus para extrapolar.
+- **HighCPU** — sostenida, no picos. El `for:` de 10 minutos filtra "una consulta se disparó" sin pasar por alto "estamos al límite".
+- **HighMemory** — la presión de memoria precede a las terminaciones por OOM. Detéctala con 10 minutos de anticipación.
+- **DiskAlmostFull** — disco lleno = servicio caído. El 85% es el umbral adecuado para avisar a la guardia, porque pasar del 85% al 100% puede tomar minutos durante un pico de logs.
+- **DiskFillingFast** — detecta el caso del "pico de logs" antes de que se supere el umbral. Usa `predict_linear` de Prometheus para extrapolar.
 - **NetworkErrors** — casi siempre es una NIC defectuosa o un problema del controlador. Conviene detectarlo antes de que se propague en cascada.
 
-Lo que NO está en esta lista: la carga media (ruidosa, varía según la carga de trabajo), las métricas de procesos individuales (usa APM, no Prometheus) y las métricas de negocio (esas van en su propio job).
+Lo que NO está en esta lista: la carga promedio (ruidosa, varía según la carga de trabajo), las métricas de procesos individuales (usa APM, no Prometheus) y las métricas de negocio (esas van en su propio job).
 
 ## 6 · Conecta las notificaciones {#notify}
 
@@ -224,11 +224,11 @@ receivers:
         channel: '#alerts'
 ```
 
-La URL del incoming webhook de Slack sale de tu workspace de Slack. Para las rutas de avisos de guardia (PagerDuty, OpsGenie), Alertmanager tiene bloques de configuración nativos para cada uno.
+La URL del webhook entrante de Slack sale de tu espacio de trabajo de Slack. Para las rutas de avisos de guardia (PagerDuty, OpsGenie), Alertmanager tiene bloques de configuración nativos para cada uno.
 
 ## Lo que no es {#not}
 
-- **No es monitorización del rendimiento de aplicaciones.** Prometheus va muy bien para métricas de infraestructura (CPU, RAM, disco); para seguir la latencia a nivel de aplicación se queda corto. Para eso, usa OpenTelemetry + un backend (Honeycomb, Jaeger, Tempo).
+- **No es monitoreo del rendimiento de aplicaciones.** Prometheus funciona muy bien para métricas de infraestructura (CPU, RAM, disco); para seguir la latencia a nivel de aplicación se queda corto. Para eso, usa OpenTelemetry + un backend (Honeycomb, Jaeger, Tempo).
 - **No es agregación de logs.** Los logs necesitan otro stack (Loki, Elastic, etc.).
 - **No es un servicio de métricas.** Es una configuración autoalojada, con los inconvenientes de autoalojar (tú mantienes la VM de Prometheus y la escalas a mano). Cuando se te quede pequeña, cámbiala.
 

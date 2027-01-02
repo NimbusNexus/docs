@@ -2,13 +2,13 @@
 title: "SDK de Python"
 description: "Cliente de Python tipado para la API REST de NimbusNexus. Python 3.11+, síncrono y asíncrono."
 publishedAt: 2026-05-20
-updatedAt: 2026-10-15
+updatedAt: 2027-01-02
 kind: sdk
 ---
 
 # SDK de Python
 
-> **Estado: versión preliminar.** El SDK está en desarrollo activo. Esta página documenta la forma de la v1.0; hasta que se publique el paquete, usa directamente la API REST según [Autenticación](/docs/authentication) y [Convenciones](/docs/conventions).
+> **Estado: versión preliminar.** El SDK está en desarrollo activo. Esta página documenta la forma de la v1.0; hasta que se publique el paquete, usa directamente la API REST como se indica en [Autenticación](/docs/authentication) y [Convenciones](/docs/conventions).
 
 Un cliente de Python tipado. Síncrono y asíncrono (basado en httpx), Python 3.11+ y modelos Pydantic completos para cada forma de respuesta.
 
@@ -28,7 +28,7 @@ uv add nn-webhooks-sdk
 poetry add nn-webhooks-sdk
 ```
 
-Instala el módulo `nn_webhooks` (`from nn_webhooks import Client`), para Python 3.11 y posteriores.
+Este paquete instala el módulo `nn_webhooks` (`from nn_webhooks import Client`), para Python 3.11 y versiones posteriores.
 
 ## Uso rápido {#quick}
 
@@ -81,10 +81,10 @@ Los clientes síncrono y asíncrono comparten la misma interfaz (coinciden todos
 
 ## Principios de diseño {#design}
 
-- **Tipado con Pydantic.** Cada respuesta es un modelo Pydantic; mypy/pyright ven los tipos completos. Los kwargs de la petición se validan antes de enviarse — una errata en el nombre de un campo falla en el momento de la llamada, no después de un 400.
-- **Refleja la API REST.** `nn.vms.list()` es `GET /v1/vms`. `nn.databases.snapshots.list(db_id)` es `GET /v1/databases/{db_id}/snapshots`. Sin métodos de conveniencia a medida que se alejen de la API.
-- **Idempotencia por defecto.** Cada llamada de escritura genera una `Idempotency-Key` (UUID v4). Sustitúyela con `idempotency_key="..."` para tener claves estables entre reintentos.
-- **Reintenta los 429 y 5xx.** Backoff + jitter configurables, desactivados por defecto en las peticiones en bruto y activados por defecto en los métodos de recursos de alto nivel.
+- **Tipado con Pydantic.** Cada respuesta es un modelo Pydantic; mypy/pyright ven los tipos completos. Los kwargs de la petición se validan antes de enviarse — un error tipográfico en el nombre de un campo falla en el momento de la llamada, no después de un 400.
+- **Refleja la API REST.** `nn.vms.list()` es `GET /v1/vms`. `nn.databases.snapshots.list(db_id)` es `GET /v1/databases/{db_id}/snapshots`. No hay métodos de conveniencia propios que se desvíen de la API.
+- **Idempotencia de forma predeterminada.** Cada llamada de escritura genera una `Idempotency-Key` (UUID v4). Puedes reemplazarla con `idempotency_key="..."` para tener claves estables entre reintentos.
+- **Reintenta los 429 y 5xx.** Backoff + jitter configurables, desactivados de forma predeterminada en las peticiones directas y activados de forma predeterminada en los métodos de recursos de alto nivel.
 - **Sin dependencia de httpx en el cliente síncrono.** El cliente síncrono se basa en `urllib3`, sin dependencias adicionales. El cliente asíncrono depende de httpx.
 
 ## Configuración {#config}
@@ -121,7 +121,7 @@ def webhook():
     return "", 200
 ```
 
-El verificador se encarga de HMAC-SHA256 + la comparación en tiempo constante + la comprobación de la ventana de replay. No escribas el tuyo propio; ahí es donde está la mayoría de los fallos que permiten suplantar webhooks.
+El verificador se encarga de HMAC-SHA256 + la comparación en tiempo constante + la verificación de la ventana de replay. No escribas el tuyo propio; ahí es donde está la mayoría de los errores que permiten suplantar webhooks.
 
 ## Helper de paginación {#pagination}
 
@@ -145,10 +145,10 @@ Los dos devuelven iteradores que recorren el cursor por ti. Consulta [Paginació
 
 | Clase | Se lanza cuando | Contiene |
 |---|---|---|
-| `WebhooksError` | Es la clase base. Se lanza ella misma ante un fallo de red que persiste tras los reintentos, y ante un mal uso, como llamar a `enqueue()` en un `Client` creado sin almacén. | Un mensaje |
-| `WebhooksAPIError` | La API ha respondido con un estado que no es 2xx. Es una subclase de `WebhooksError`. | `status_code`, `code`, `message` |
+| `WebhooksError` | Es la clase base. Se lanza ella misma ante una falla de red que persiste después de los reintentos, y ante un uso incorrecto, como llamar a `enqueue()` en un `Client` creado sin almacén. | Un mensaje |
+| `WebhooksAPIError` | La API respondió con un estado que no es 2xx. Es una subclase de `WebhooksError`. | `status_code`, `code`, `message` |
 
-No hay una clase por código. `code` es el `error.code` de la API, sin cambios, así que compáralo con los códigos que aparecen en [Errores](/docs/errors). Si una respuesta no tiene cuerpo de error JSON (un `502` de un gateway, por ejemplo), `code` es `"error"` y `message` es el texto en bruto de la respuesta. `details` no se incluye. Un `429`, `500`, `502`, `503` o `504` se reintenta hasta `max_retries` veces (2 por defecto), respetando `Retry-After`; después se lanza el `WebhooksAPIError`. Cualquier otro `4xx` o `5xx`, incluido un `501`, lanza la excepción de inmediato.
+No hay una clase por código. `code` es el `error.code` de la API, sin cambios, así que distingue los casos según su valor, con los códigos que aparecen en [Errores](/docs/errors). Si una respuesta no tiene cuerpo de error JSON (un `502` de un gateway, por ejemplo), `code` es `"error"` y `message` es el texto de la respuesta tal como llegó. `details` no se incluye. Un `429`, `500`, `502`, `503` o `504` se reintenta hasta `max_retries` veces (2 de forma predeterminada), respetando `Retry-After`; después se lanza el `WebhooksAPIError`. Cualquier otro `4xx` o `5xx`, incluido un `501`, lanza la excepción de inmediato.
 
 ```python
 from nn_webhooks import Client, WebhooksAPIError
@@ -167,9 +167,9 @@ with Client("{{WEBHOOKS_BASE_URL}}", api_key=WEBHOOKS_API_KEY) as wh:
             print(e.status_code, e.code, e.message)
 ```
 
-A partir del lanzamiento de la v1, un código renombrado se gestiona según la [política de obsolescencia](/docs/versioning#deprecation): el cambio de nombre se anuncia en el [changelog](/changelog) y el nombre antiguo sigue llegando en `code` durante al menos 12 meses. Los cambios de nombre de Webhooks que aparecen en [Cuando se renombra un código](/docs/errors#renames) se aplicaron el 2026-10-15, antes del lanzamiento de la v1, sin ese periodo.
+A partir del lanzamiento de la v1, un código renombrado se maneja según la [política de obsolescencia](/docs/versioning#deprecation): el cambio de nombre se anuncia en el [changelog](/changelog) y el nombre anterior sigue llegando en `code` durante al menos 12 meses. Los cambios de nombre de Webhooks que aparecen en [Cuando se renombra un código](/docs/errors#renames) se aplicaron el 2026-10-15, antes del lanzamiento de la v1, sin ese periodo.
 
-### En el cliente de la API de la nube (previsto) {#errors-planned}
+### En el cliente de la API de la nube (planeado) {#errors-planned}
 
 El cliente de esta página lanzará una clase por familia de códigos de estado. Cada una contiene `status_code`, `code`, `message` y `details` exactamente como los envía la API:
 
@@ -195,19 +195,19 @@ except RateLimitError as e:
     print(f"slow down — wait {e.retry_after_seconds}s")
 ```
 
-Las versiones anteriores de esta página asociaban estas clases a `invalid_credentials`, `expired_credentials`, `scope_required`, `wrong_project` y a un `400 validation_failed` con `.fields`. Las APIs nunca han enviado esos códigos; los comentarios de arriba usan los que sí envían.
+Las versiones anteriores de esta página asociaban estas clases a `invalid_credentials`, `expired_credentials`, `scope_required`, `wrong_project` y a un `400 validation_failed` con `.fields`. Las APIs nunca enviaron esos códigos; los comentarios de arriba usan los que sí envían.
 
 ## Estado actual {#status}
 
-El SDK se está generando a partir de la especificación OpenAPI, pero todavía no se ha publicado. Mientras tanto:
+El SDK se está generando a partir de la especificación OpenAPI, pero todavía no se publicó. Mientras tanto:
 
 - Usa directamente la API REST. La autenticación y las convenciones están documentadas y son estables.
 - La forma que muestra esta página es el diseño de API con el que nos comprometemos.
-- Suscríbete al [changelog]({{BASE_URL}}/changelog) para enterarte del anuncio de la versión.
+- Suscríbete al [changelog]({{BASE_URL}}/changelog) para enterarte cuando anunciemos el lanzamiento.
 
 ## Próximos pasos {#next-steps}
 
 - [Autenticación](/docs/authentication) — qué hace `api_key` en la petición HTTP.
-- [Webhooks de la plataforma](/docs/webhooks) — qué comprueba `verify_webhook`.
+- [Webhooks de la plataforma](/docs/webhooks) — qué verifica `verify_webhook`.
 - [Paginación](/docs/pagination) — qué recorren `list_all` y `list_pages`.
 - [Errores](/docs/errors) — los códigos de error que corresponden a las clases de excepción de arriba.
